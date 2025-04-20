@@ -1,4 +1,4 @@
-{
+export default {
   "expo": {
     "name": "melanie-app",
     "slug": "melanie-app",
@@ -8,6 +8,9 @@
     "scheme": "myapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "extra": {
+      "API_URL": process.env.API_URL
+    },
     "ios": {
       "supportsTablet": true
     },
