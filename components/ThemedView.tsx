@@ -18,18 +18,5 @@ export function ThemedView({
     'background'
   )
 
-  return (
-    <View
-      style={[
-        { backgroundColor },
-        {
-          width: '100%',
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-        style,
-      ]}
-      {...otherProps}
-    />
-  )
+  return <View style={[{ backgroundColor }, style]} {...otherProps} />
 }

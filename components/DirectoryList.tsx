@@ -1,9 +1,10 @@
 import { ThemedText } from '@/components/ThemedText'
 import { ThemedView } from '@/components/ThemedView'
-import { Colors } from '@/constants/Colors'
 import { useColorScheme } from '@/hooks/useColorScheme'
+import { useThemeColor } from '@/hooks/useThemeColor'
+import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
-import { FlatList, StyleSheet, TouchableOpacity } from 'react-native'
+import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native'
 
 export interface GoogleDriveDirectoryDto {
   id: string
@@ -15,12 +16,34 @@ export interface GoogleDriveDirectoryDto {
 interface DirectoryListProps {
   data: GoogleDriveDirectoryDto[]
   onFolderPress?: (folder: GoogleDriveDirectoryDto) => void
+  currentPath?: string[]
 }
 
-export function DirectoryList({ data, onFolderPress }: DirectoryListProps) {
+export function DirectoryList({
+  data,
+  onFolderPress,
+  currentPath = [],
+}: DirectoryListProps) {
   const router = useRouter()
   const colorScheme = useColorScheme()
-  const tintColor = Colors[colorScheme ?? 'light'].tint
+  const tintColor = useThemeColor({}, 'tint')
+  const accentColor = useThemeColor({}, 'accentMain')
+  const backgroundColor = useThemeColor({}, 'background')
+  const textColor = useThemeColor({}, 'text')
+
+  // Filter out unwanted file types (like Excel files) and keep folders and PDFs
+  const filteredData = data.filter((item) => {
+    // Always keep folders
+    if (item.mimeType === 'application/vnd.google-apps.folder') {
+      return true
+    }
+    // Only keep PDF files
+    if (item.mimeType === 'application/pdf') {
+      return true
+    }
+    // Filter out everything else
+    return false
+  })
 
   const handleItemPress = (item: GoogleDriveDirectoryDto) => {
     if (item.mimeType === 'application/vnd.google-apps.folder') {
@@ -31,30 +54,59 @@ export function DirectoryList({ data, onFolderPress }: DirectoryListProps) {
         params: {
           fileId: item.id,
           title: item.name,
+          path: JSON.stringify(currentPath),
         },
       })
     }
   }
 
   const renderItem = ({ item }: { item: GoogleDriveDirectoryDto }) => {
+    const isPdf = item.mimeType === 'application/pdf'
+    const itemBackgroundColor = isPdf ? accentColor : tintColor
+
     return (
       <TouchableOpacity
-        style={[styles.buttonContainer, { backgroundColor: tintColor }]}
+        style={[
+          styles.buttonContainer,
+          {
+            backgroundColor: itemBackgroundColor,
+            shadowColor: textColor,
+          },
+        ]}
         onPress={() => handleItemPress(item)}
       >
-        <ThemedText style={styles.buttonText}>{item.name}</ThemedText>
+        <View style={styles.contentContainer}>
+          {isPdf && (
+            <Ionicons
+              name="document-text"
+              size={28}
+              color="#FFFFFF"
+              style={styles.icon}
+            />
+          )}
+          <ThemedText
+            style={[
+              styles.buttonText,
+              { color: '#FFFFFF' },
+              isPdf && styles.pdfText,
+            ]}
+            lightColor="#FFFFFF"
+            darkColor="#FFFFFF"
+          >
+            {item.name}
+          </ThemedText>
+        </View>
       </TouchableOpacity>
     )
   }
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { backgroundColor }]}>
       <FlatList
-        data={data}
+        data={filteredData}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
-        ItemSeparatorComponent={() => <ThemedView style={styles.separator} />}
       />
     </ThemedView>
   )
@@ -63,25 +115,40 @@ export function DirectoryList({ data, onFolderPress }: DirectoryListProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
   listContent: {
-    padding: 16,
-    gap: 8,
+    padding: 24,
+    gap: 22,
   },
   buttonContainer: {
-    borderRadius: 8,
+    borderRadius: 16,
     overflow: 'hidden',
-    padding: 16,
-    marginBottom: 8,
+    padding: 32,
+    minHeight: 90,
+    justifyContent: 'center',
+    elevation: 3,
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 5,
+  },
+  contentContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  icon: {
+    marginRight: 16,
   },
   buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: '600',
     textAlign: 'left',
+    letterSpacing: 0.3,
+    flex: 1,
   },
-  separator: {
-    height: 8,
+  pdfText: {
+    marginLeft: 0,
   },
 })

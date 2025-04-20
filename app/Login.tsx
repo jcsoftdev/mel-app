@@ -31,6 +31,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
         alignItems: 'center',
         padding: 20,
         borderRadius: 10,
+        width: '100%',
       }}
     >
       <ThemedText style={{ fontSize: 20, fontWeight: 'bold', marginBlock: 20 }}>
