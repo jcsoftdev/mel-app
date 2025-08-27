@@ -23,6 +23,9 @@ export const useDirectoryStore = create<DirectoryState>((set) => ({
   fetchDirectory: async (folderId: string) => {
     try {
       set({ loading: true, error: null })
+      console.log({
+        url: `${environment.apiUrl}/google-drive/list?folderId=${folderId}`,
+      })
       const url = `${environment.apiUrl}/google-drive/list?folderId=${folderId}`
       const response = await axios.get(url)
       set({ data: response.data, loading: false })

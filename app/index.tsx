@@ -1,28 +1,9 @@
-import { useRouter } from 'expo-router'
-import React from 'react'
-import { StyleSheet, View } from 'react-native'
-import Login from './Login'
+import { useAuthStore } from '@/store/authStore'
+import { Redirect } from 'expo-router'
 
 export default function Page() {
-  const router = useRouter()
+  const { isAuthenticated } = useAuthStore()
 
-  const handleLogin = (username: string, password: string) => {
-    console.log('Logged in with:', username, password)
-    router.push('/(tabs)')
-  }
-
-  return (
-    <View style={styles.container}>
-      <Login onLogin={handleLogin} />
-    </View>
-  )
+  // Use Redirect component instead of programmatic navigation
+  return <Redirect href={isAuthenticated ? '/(tabs)' : '/(auth)/login'} />
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-})

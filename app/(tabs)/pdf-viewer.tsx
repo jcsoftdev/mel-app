@@ -73,44 +73,41 @@ export default function PdfViewerScreen() {
     }
 
     return (
-      <>
-        <WebView
-          ref={webViewRef}
-          source={{
-            uri: pdfUrl,
-            headers: {
-              'Cache-Control': 'no-cache',
-              'Content-Type': 'application/pdf',
-            },
-          }}
-          style={[styles.webview, { backgroundColor: background }]}
-          startInLoadingState={true}
-          renderLoading={() => (
-            <ThemedView
-              style={[styles.loadingContainer, { backgroundColor: background }]}
-            >
-              <ActivityIndicator size="large" color={tintColor} />
-            </ThemedView>
-          )}
-          originWhitelist={['*', 'file://*']}
-          scalesPageToFit={true}
-          cacheEnabled={false}
-          domStorageEnabled={false}
-          javaScriptEnabled={true}
-          sharedCookiesEnabled={false}
-          incognito={true}
-          allowFileAccess={true}
-          allowUniversalAccessFromFileURLs={true}
-          mixedContentMode="never"
-          onLoadStart={() => console.log('WebView load start')}
-          onLoadEnd={() => console.log('WebView load end')}
-          onError={(syntheticEvent) => {
-            const { nativeEvent } = syntheticEvent
-            console.warn('WebView error: ', nativeEvent)
-          }}
-        />
-        <ThemedText style={{ color: textColor }}>PDF loaded</ThemedText>
-      </>
+      <WebView
+        ref={webViewRef}
+        source={{
+          uri: pdfUrl,
+          headers: {
+            'Cache-Control': 'no-cache',
+            'Content-Type': 'application/pdf',
+          },
+        }}
+        style={[styles.webview, { backgroundColor: background }]}
+        startInLoadingState={true}
+        renderLoading={() => (
+          <ThemedView
+            style={[styles.loadingContainer, { backgroundColor: background }]}
+          >
+            <ActivityIndicator size="large" color={tintColor} />
+          </ThemedView>
+        )}
+        originWhitelist={['*', 'file://*']}
+        scalesPageToFit={true}
+        cacheEnabled={false}
+        domStorageEnabled={false}
+        javaScriptEnabled={true}
+        sharedCookiesEnabled={false}
+        incognito={true}
+        allowFileAccess={true}
+        allowUniversalAccessFromFileURLs={true}
+        mixedContentMode="never"
+        onLoadStart={() => console.log('WebView load start')}
+        onLoadEnd={() => console.log('WebView load end')}
+        onError={(syntheticEvent) => {
+          const { nativeEvent } = syntheticEvent
+          console.warn('WebView error: ', nativeEvent)
+        }}
+      />
     )
   }
 

@@ -14,6 +14,11 @@ interface RouteParams {
   isFullScreen?: string
 }
 
+interface RouteType {
+  params?: RouteParams
+  name?: string
+}
+
 const TabBarBackground = ({ backgroundColor }: { backgroundColor: string }) => {
   if (Platform.OS === 'ios') {
     return (
@@ -35,7 +40,15 @@ export default function TabLayout() {
     'primaryLight'
   )
 
-  const handleBack = (route: { params?: RouteParams }) => {
+  const handleBack = (route: RouteType) => {
+    const isPdfViewer = route.name === 'pdf-viewer'
+
+    if (isPdfViewer) {
+      // For PDF viewer, just go back once
+      router.back()
+      return
+    }
+
     const path = route.params?.path ? JSON.parse(route.params.path) : []
     if (path.length > 1) {
       // If we have a path with more than one item, go to parent folder
@@ -56,7 +69,7 @@ export default function TabLayout() {
         },
       })
     } else {
-      // If we're at root level or in PDF viewer, go back
+      // If we're at root level, go back
       router.back()
     }
   }
