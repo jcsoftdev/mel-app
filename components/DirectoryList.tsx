@@ -5,23 +5,35 @@ import { useThemeColor } from '@/hooks/useThemeColor'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { SectionTreeResponse, DocumentDto } from '@/types/sections'
 
 export interface GoogleDriveDirectoryDto {
   id: string
   name: string
   mimeType: string
+  parentId?: string
   children?: GoogleDriveDirectoryDto[]
 }
 
+export interface SectionListItem {
+  id: string
+  name: string
+  type: 'folder' | 'document'
+  children?: SectionTreeResponse[]
+  documents?: DocumentDto[]
+}
+
 interface DirectoryListProps {
-  data: GoogleDriveDirectoryDto[]
-  onFolderPress?: (folder: GoogleDriveDirectoryDto) => void
+  data: SectionTreeResponse[] | GoogleDriveDirectoryDto[]
+  onItemPress: (item: SectionListItem | GoogleDriveDirectoryDto) => void
+  mode?: 'sections' | 'googledrive'
   currentPath?: string[]
 }
 
 export function DirectoryList({
   data,
-  onFolderPress,
+  onItemPress,
+  mode = 'googledrive',
   currentPath = [],
 }: DirectoryListProps) {
   const router = useRouter()
@@ -31,38 +43,83 @@ export function DirectoryList({
   const backgroundColor = useThemeColor({}, 'background')
   const textColor = useThemeColor({}, 'text')
 
-  // Filter out unwanted file types (like Excel files) and keep folders and PDFs
-  const filteredData = data.filter((item) => {
-    // Always keep folders
-    if (item.mimeType === 'application/vnd.google-apps.folder') {
-      return true
-    }
-    // Only keep PDF files
-    if (item.mimeType === 'application/pdf') {
-      return true
-    }
-    // Filter out everything else
-    return false
-  })
-
-  const handleItemPress = (item: GoogleDriveDirectoryDto) => {
-    if (item.mimeType === 'application/vnd.google-apps.folder') {
-      onFolderPress?.(item)
-    } else if (item.mimeType === 'application/pdf') {
-      router.push({
-        pathname: '/(tabs)/pdf-viewer',
-        params: {
-          fileId: item.id,
-          title: item.name,
-          path: JSON.stringify(currentPath),
-        },
+  // Convert sections and documents to list items or filter Google Drive items
+  const getListItems = (): (SectionListItem | GoogleDriveDirectoryDto)[] => {
+    if (mode === 'sections') {
+      const sectionItems: SectionListItem[] = (data as SectionTreeResponse[])?.map(section => ({
+        id: section.id,
+        name: section.name,
+        type: 'folder' as const,
+        children: section.children,
+        documents: section.documents,
+      })) || []
+      return sectionItems
+    } else {
+      // Google Drive mode - filter for folders and PDFs only
+      const googleData = data as GoogleDriveDirectoryDto[]
+      return googleData.filter((item) => {
+        // Always keep folders
+        if (item.mimeType === 'application/vnd.google-apps.folder') {
+          return true
+        }
+        // Only keep PDF files
+        if (item.mimeType === 'application/pdf') {
+          return true
+        }
+        // Filter out everything else
+        return false
       })
     }
   }
+  
+  const filteredData = getListItems()
 
-  const renderItem = ({ item }: { item: GoogleDriveDirectoryDto }) => {
-    const isPdf = item.mimeType === 'application/pdf'
+  const handleItemPress = (item: SectionListItem | GoogleDriveDirectoryDto) => {
+    if ('type' in item) {
+      // Section mode
+      onItemPress(item)
+    } else {
+      // Google Drive mode
+      if (item.mimeType === 'application/pdf') {
+        router.push({
+          pathname: '/(tabs)/pdf-viewer',
+          params: {
+            fileId: item.id,
+            title: item.name,
+            path: JSON.stringify(currentPath),
+          },
+        })
+      } else {
+        onItemPress(item)
+      }
+    }
+  }
+
+  const getIcon = (item: SectionListItem | GoogleDriveDirectoryDto) => {
+    if ('type' in item) {
+      // Section mode
+      if (item.type === 'folder') {
+        return 'folder'
+      } else if (item.type === 'document') {
+        return 'document-text'
+      }
+      return 'document'
+    } else {
+      // Google Drive mode
+      if (item.mimeType === 'application/vnd.google-apps.folder') {
+        return 'folder'
+      } else if (item.mimeType === 'application/pdf') {
+        return 'document-text'
+      }
+      return 'document'
+    }
+  }
+
+  const renderItem = ({ item }: { item: SectionListItem | GoogleDriveDirectoryDto }) => {
+    const isPdf = ('type' in item && item.type === 'document') || 
+                  ('mimeType' in item && item.mimeType === 'application/pdf')
     const itemBackgroundColor = isPdf ? accentColor : tintColor
+    const iconName = getIcon(item)
 
     return (
       <TouchableOpacity
@@ -76,14 +133,12 @@ export function DirectoryList({
         onPress={() => handleItemPress(item)}
       >
         <View style={styles.contentContainer}>
-          {isPdf && (
-            <Ionicons
-              name="document-text"
-              size={28}
-              color="#FFFFFF"
-              style={styles.icon}
-            />
-          )}
+          <Ionicons
+            name={iconName as any}
+            size={28}
+            color="#FFFFFF"
+            style={styles.icon}
+          />
           <ThemedText
             style={[
               styles.buttonText,

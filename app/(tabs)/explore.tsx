@@ -4,86 +4,88 @@ import { useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { DirectoryList } from '@/components/DirectoryList'
+import { DirectoryList, SectionListItem } from '@/components/DirectoryList'
 import { ThemedText } from '@/components/ThemedText'
 import { ThemedView } from '@/components/ThemedView'
 import Wrapper from '@/components/Wrapper'
-import { useRootDirectory } from '@/hooks/useRootDirectory'
-import { GoogleDriveDirectoryDto } from '@/types/googleDrive'
+import { useSectionsTree } from '@/hooks/useSectionsTree'
+import { useSectionsStore } from '@/store/sectionsStore'
+import { SectionTreeResponse } from '@/types/sections'
 
 export default function ExploreScreen() {
   const router = useRouter()
-  const { folderId } = useLocalSearchParams<{
-    folderId: string
+  const { sectionId } = useLocalSearchParams<{
+    sectionId: string
   }>()
-  const { data, loading, error } = useRootDirectory()
-  const [currentFolder, setCurrentFolder] = useState<typeof data | null>(null)
+  const { data, loading, error } = useSectionsTree()
+  const { findSectionById, findSectionPath } = useSectionsStore()
+  const [currentSection, setCurrentSection] = useState<SectionTreeResponse | null>(null)
   const [currentPath, setCurrentPath] = useState<string[]>([])
 
   useEffect(() => {
     if (data) {
-      if (!folderId) {
-        setCurrentFolder(data)
+      if (!sectionId) {
+        // Create a root section with all top-level sections as children
+      const rootSection: SectionTreeResponse = {
+        id: 'root',
+        name: 'Sections',
+        children: data,
+        createdAt: new Date().toISOString(),
+      }
+      setCurrentSection(rootSection)
         setCurrentPath([])
       } else {
-        const findFolder = (
-          items: typeof data.children,
-          targetId: string,
-          path: string[] = []
-        ): { folder: typeof data | null; path: string[] } => {
-          if (!items) return { folder: null, path: [] }
-          for (const item of items) {
-            if (item.id === targetId) {
-              return { folder: item, path: [...path, item.id] }
-            }
-            if (item.children) {
-              const found = findFolder(item.children, targetId, [
-                ...path,
-                item.id,
-              ])
-              if (found.folder) return found
-            }
-          }
-          return { folder: null, path: [] }
+        const section = findSectionById(sectionId)
+        if (section) {
+          setCurrentSection(section)
+          setCurrentPath(findSectionPath(sectionId))
+        } else {
+          // Fallback to root if section not found
+      const rootSection: SectionTreeResponse = {
+        id: 'root',
+        name: 'Sections',
+        children: data,
+        createdAt: new Date().toISOString(),
+      }
+      setCurrentSection(rootSection)
+          setCurrentPath([])
         }
-
-        const { folder, path } = findFolder(data.children, folderId)
-        setCurrentFolder(folder || data)
-        setCurrentPath(path)
       }
     }
-  }, [data, folderId])
+  }, [data, sectionId, findSectionById, findSectionPath])
 
   const handleBack = () => {
     if (currentPath.length > 1) {
-      const parentFolderId = currentPath[currentPath.length - 2]
+      const parentSectionId = currentPath[currentPath.length - 2]
       router.push({
         pathname: '/(tabs)/explore',
         params: {
-          folderId: parentFolderId,
+          sectionId: parentSectionId,
         },
       })
+    } else if (currentPath.length === 1) {
+      router.push('/(tabs)/explore')
     } else {
       router.back()
     }
   }
 
-  const handleFolderPress = (item: GoogleDriveDirectoryDto) => {
-    if (item.mimeType === 'application/vnd.google-apps.folder') {
+  const handleItemPress = (item: SectionListItem | any) => {
+    if ('type' in item && item.type === 'section') {
       router.push({
         pathname: '/(tabs)/explore',
         params: {
-          folderId: item.id,
+          sectionId: item.id,
           title: item.name,
         },
       })
-    } else if (item.mimeType === 'application/pdf') {
+    } else if ('type' in item && item.type === 'document' && item.mimeType === 'application/pdf') {
       router.push({
         pathname: '/(tabs)/pdf-viewer',
         params: {
           fileId: item.id,
           title: item.name,
-          folderId: folderId,
+          sectionId: sectionId,
           currentPath: JSON.stringify(currentPath),
         },
       })
@@ -96,20 +98,20 @@ export default function ExploreScreen() {
         <Wrapper>
           <ThemedView style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#D32F2F" />
-            <ThemedText>Loading directory...</ThemedText>
+            <ThemedText>Loading sections...</ThemedText>
           </ThemedView>
         </Wrapper>
       </SafeAreaView>
     )
   }
 
-  if (error || !data || !currentFolder) {
+  if (error || !data || !currentSection) {
     return (
       <SafeAreaView style={styles.container}>
         <Wrapper>
           <ThemedView style={styles.errorContainer}>
             <ThemedText style={styles.errorText}>
-              {error || 'Failed to load directory'}
+              {error || 'Failed to load sections'}
             </ThemedText>
           </ThemedView>
         </Wrapper>
@@ -121,8 +123,9 @@ export default function ExploreScreen() {
     <SafeAreaView style={styles.container}>
       <Wrapper>
         <DirectoryList
-          data={currentFolder?.children || []}
-          onFolderPress={handleFolderPress}
+          data={currentSection?.children || []}
+          onItemPress={handleItemPress}
+          mode="sections"
         />
       </Wrapper>
     </SafeAreaView>
@@ -132,7 +135,7 @@ export default function ExploreScreen() {
 ExploreScreen.options = ({
   route,
 }: {
-  route: Route<string, { title?: string; folderId?: string }>
+  route: Route<string, { title?: string; sectionId?: string }>
 }) => {
   const { title } = route.params || {}
   return {

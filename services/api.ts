@@ -1,4 +1,5 @@
 import environment from '@/components/environment'
+import { SectionDto, SectionTreeResponse, CreateSectionRequest, UpdateSectionRequest, DocumentDto } from '@/types/sections'
 
 interface ApiResponse<T = any> {
   data?: T
@@ -147,14 +148,71 @@ class ApiService {
     return this.request(`/sections/tree${query}`)
   }
 
-  // Documents endpoints
-  async getDocuments(sectionId?: string) {
-    const query = sectionId ? `?sectionId=${sectionId}` : ''
-    return this.request(`/documents${query}`)
+  // Sections operations
+  async getSectionsTree(): Promise<SectionTreeResponse[]> {
+    const response = await this.request('/sections/tree')
+    return response.data as SectionTreeResponse[]
   }
 
-  async getDocument(id: string) {
-    return this.request(`/documents/${id}`)
+  async getSection(id: string): Promise<SectionDto> {
+    const response = await this.request(`/sections/${id}`)
+    return response.data as SectionDto
+  }
+
+  async createSection(data: CreateSectionRequest): Promise<SectionDto> {
+    const response = await this.request('/sections', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+    return response.data as SectionDto
+  }
+
+  async updateSection(id: string, data: UpdateSectionRequest): Promise<SectionDto> {
+    const response = await this.request(`/sections/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    })
+    return response.data as SectionDto
+  }
+
+  async deleteSection(id: string): Promise<void> {
+    await this.request(`/sections/${id}`, {
+      method: 'DELETE',
+    })
+  }
+
+  // Documents endpoints
+  async getDocuments(sectionId?: string): Promise<DocumentDto[]> {
+    const query = sectionId ? `?sectionId=${sectionId}` : ''
+    const response = await this.request(`/documents${query}`)
+    return response.data as DocumentDto[]
+  }
+
+  async getDocument(id: string): Promise<DocumentDto> {
+    const response = await this.request(`/documents/${id}`)
+    return response.data as DocumentDto
+  }
+
+  async createDocument(data: any): Promise<DocumentDto> {
+    const response = await this.request('/documents', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+    return response.data as DocumentDto
+  }
+
+  async updateDocument(id: string, data: any): Promise<DocumentDto> {
+    const response = await this.request(`/documents/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    })
+    return response.data as DocumentDto
+  }
+
+  async deleteDocument(id: string): Promise<void> {
+    await this.request(`/documents/${id}`, {
+      method: 'DELETE',
+    })
   }
 }
 
