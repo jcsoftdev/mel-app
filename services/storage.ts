@@ -9,7 +9,7 @@ export interface StoredUser {
   email: string
   firstName?: string
   lastName?: string
-  role: string
+  roles: string[]
   createdAt: string
   updatedAt: string
 }

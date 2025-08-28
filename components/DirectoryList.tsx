@@ -6,6 +6,7 @@ import { DocumentDto, SectionTreeResponse } from '@/types/sections'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export interface SectionListItem {
   id: string
@@ -35,6 +36,7 @@ export function DirectoryList({
   const accentColor = useThemeColor({}, 'accentMain')
   const backgroundColor = useThemeColor({}, 'background')
   const textColor = useThemeColor({}, 'text')
+  const insets = useSafeAreaInsets()
 
   const getListItems = (): SectionListItem[] => {
     const items: SectionListItem[] = []
@@ -137,7 +139,11 @@ export function DirectoryList({
         data={filteredData}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: Math.max(100, insets.bottom + 80) },
+        ]}
+        showsVerticalScrollIndicator={false}
       />
     </ThemedView>
   )

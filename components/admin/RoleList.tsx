@@ -37,6 +37,8 @@ export function RoleList({
   const borderColor = useThemeColor({}, 'icon')
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
+  const primaryColor = useThemeColor({}, 'primaryMain')
+  const errorColor = useThemeColor({}, 'error')
 
   useEffect(() => {
     fetchRoles()
@@ -50,17 +52,17 @@ export function RoleList({
 
   const handleDeleteRole = (role: RoleDto) => {
     Alert.alert(
-      'Delete Role',
-      `Are you sure you want to delete the role "${role.name}"?`,
+      'Eliminar Rol',
+      `¿Estás seguro de que quieres eliminar el rol "${role.name}"?`,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: 'Cancelar', style: 'cancel' },
         {
-          text: 'Delete',
+          text: 'Eliminar',
           style: 'destructive',
           onPress: async () => {
             const success = await deleteRole(role.id)
             if (success) {
-              Alert.alert('Success', 'Role deleted successfully')
+              Alert.alert('Éxito', 'Rol eliminado exitosamente')
             }
           },
         },
@@ -77,11 +79,11 @@ export function RoleList({
         <View style={styles.roleInfo}>
           <ThemedText style={styles.roleName}>{item.name}</ThemedText>
           <ThemedText style={styles.roleDate}>
-            Created: {new Date(item.createdAt).toLocaleDateString()}
+            Creado: {new Date(item.createdAt).toLocaleDateString()}
           </ThemedText>
           {item.userRoles && (
             <ThemedText style={styles.roleUsers}>
-              {item.userRoles.length} user(s) assigned
+              {item.userRoles.length} usuario(s) asignado(s)
             </ThemedText>
           )}
         </View>
@@ -89,17 +91,21 @@ export function RoleList({
 
       <View style={styles.roleActions}>
         <TouchableOpacity
-          style={[styles.actionButton, { backgroundColor: tintColor }]}
+          style={[styles.actionButton, { backgroundColor: primaryColor }]}
           onPress={() => onEditRole?.(item)}
         >
-          <Ionicons name="pencil" size={16} color="white" />
+          <Ionicons name="pencil" size={16} color={backgroundColor} />
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionButton, styles.deleteButton]}
+          style={[
+            styles.actionButton,
+            styles.deleteButton,
+            { backgroundColor: errorColor },
+          ]}
           onPress={() => handleDeleteRole(item)}
         >
-          <Ionicons name="trash" size={16} color="white" />
+          <Ionicons name="trash" size={16} color={backgroundColor} />
         </TouchableOpacity>
       </View>
     </ThemedView>
@@ -108,7 +114,7 @@ export function RoleList({
   if (rolesLoading && roles.length === 0) {
     return (
       <ThemedView style={styles.container}>
-        <ThemedText style={styles.loadingText}>Loading roles...</ThemedText>
+        <ThemedText style={styles.loadingText}>Cargando roles...</ThemedText>
       </ThemedView>
     )
   }
@@ -118,11 +124,15 @@ export function RoleList({
       <View style={styles.header}>
         <ThemedText style={styles.title}>Roles</ThemedText>
         <TouchableOpacity
-          style={[styles.createButton, { backgroundColor: tintColor }]}
+          style={[styles.createButton, { backgroundColor: primaryColor }]}
           onPress={onCreateRole}
         >
-          <Ionicons name="add" size={20} color="white" />
-          <ThemedText style={styles.createButtonText}>Create Role</ThemedText>
+          <Ionicons name="add" size={20} color={backgroundColor} />
+          <ThemedText
+            style={[styles.createButtonText, { color: backgroundColor }]}
+          >
+            Crear Rol
+          </ThemedText>
         </TouchableOpacity>
       </View>
 
@@ -134,9 +144,9 @@ export function RoleList({
             color={textColor}
             style={styles.emptyIcon}
           />
-          <ThemedText style={styles.emptyText}>No roles found</ThemedText>
+          <ThemedText style={styles.emptyText}>No se encontraron roles</ThemedText>
           <ThemedText style={styles.emptySubtext}>
-            Create your first role to get started
+            Crea tu primer rol para comenzar
           </ThemedText>
         </ThemedView>
       ) : (
@@ -177,7 +187,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   createButtonText: {
-    color: 'white',
     fontWeight: '600',
     marginLeft: 4,
   },
@@ -220,9 +229,7 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 6,
   },
-  deleteButton: {
-    backgroundColor: '#ef4444',
-  },
+  deleteButton: {},
   loadingText: {
     textAlign: 'center',
     fontSize: 16,

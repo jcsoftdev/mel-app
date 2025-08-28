@@ -22,7 +22,7 @@ export interface UserDto {
   name: string
   email: string
   createdAt: string
-  userRoles?: UserRoleDto[]
+  roles?: UserRoleDto[]
 }
 
 export interface CreateUserDto {
@@ -122,6 +122,10 @@ export interface RoleWithPermissions extends RoleDto {
   documentPermissions: DocumentPermissionResponseDto[]
 }
 
-export interface UserWithRoles extends UserDto {
+export interface UserWithRoles {
+  id: string
+  name: string
+  email: string
+  createdAt: string
   roles: RoleDto[]
 }

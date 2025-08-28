@@ -5,33 +5,59 @@ import { create } from 'zustand'
 interface SectionsState {
   data: SectionTreeResponse[] | null
   loading: boolean
+  syncLoading: boolean
   error: string | null
   setData: (data: SectionTreeResponse[] | null) => void
   setLoading: (loading: boolean) => void
+  setSyncLoading: (loading: boolean) => void
   setError: (error: string | null) => void
   fetchSectionsTree: () => Promise<void>
+  syncSections: () => Promise<boolean>
   findSectionById: (id: string) => SectionTreeResponse | null
   findSectionPath: (id: string) => string[]
+  reset: () => void
 }
 
 export const useSectionsStore = create<SectionsState>((set, get) => ({
   data: null,
   loading: true,
+  syncLoading: false,
   error: null,
   setData: (data) => set({ data }),
   setLoading: (loading) => set({ loading }),
+  setSyncLoading: (loading) => set({ syncLoading: loading }),
   setError: (error) => set({ error }),
 
   fetchSectionsTree: async () => {
     try {
       set({ loading: true, error: null })
       const response = await apiService.getSectionsTree()
+      console.log({ response })
       set({ data: response, loading: false })
     } catch (err) {
       set({
         error: err instanceof Error ? err.message : 'An error occurred',
         loading: false,
       })
+    }
+  },
+
+  syncSections: async () => {
+    try {
+      set({ syncLoading: true })
+      const response = await apiService.syncSections()
+      if (response.status >= 200 && response.status < 300 && !response.error) {
+        await get().fetchSectionsTree()
+        set({ syncLoading: false })
+        return true
+      }
+      console.error('Sync failed:', response.error || `HTTP ${response.status}`)
+      set({ syncLoading: false })
+      return false
+    } catch (error) {
+      console.error('Error syncing sections:', error)
+      set({ syncLoading: false })
+      return false
     }
   },
 
@@ -64,21 +90,29 @@ export const useSectionsStore = create<SectionsState>((set, get) => ({
     const findPath = (
       sections: SectionTreeResponse[],
       targetId: string,
-      path: string[] = []
-    ): string[] => {
+      currentPath: string[] = []
+    ): string[] | null => {
       for (const section of sections) {
-        const currentPath = [...path, section.id]
+        const newPath = [...currentPath, section.id]
         if (section.id === targetId) {
-          return currentPath
+          return newPath
         }
         if (section.children) {
-          const found = findPath(section.children, targetId, currentPath)
-          if (found.length > 0) return found
+          const found = findPath(section.children, targetId, newPath)
+          if (found) return found
         }
       }
-      return []
+      return null
     }
 
-    return findPath(data, id)
+    return findPath(data, id) || []
+  },
+
+  reset: () => {
+    set({
+      data: null,
+      loading: true,
+      error: null,
+    })
   },
 }))

@@ -1,7 +1,7 @@
 export default {
   "expo": {
-    "name": "melanie-app",
-    "slug": "melanie-app",
+    "name": "travipur-app",
+    "slug": "travipur-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -9,12 +9,16 @@ export default {
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "extra": {
-      "API_URL": process.env.API_URL
+      "API_URL": process.env.API_URL,
+      "eas": {
+        "projectId": "c17e9b79-6edc-4aae-a66f-c3902434bdc9"
+      }
     },
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "com.jcsoftia.travipurapp",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"

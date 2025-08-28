@@ -31,6 +31,8 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
   const inputBackgroundColor = useThemeColor({}, 'icon')
+  const borderColor = useThemeColor({}, 'icon')
+  const accentColor = useThemeColor({}, 'accentMain')
 
   const isEditing = !!role
 
@@ -53,7 +55,7 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
 
   const handleSubmit = async () => {
     if (!name.trim()) {
-      Alert.alert('Validation Error', 'Role name is required')
+      Alert.alert('Error de Validación', 'El nombre del rol es requerido')
       return
     }
 
@@ -71,8 +73,8 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
 
       if (result) {
         Alert.alert(
-          'Success',
-          `Role ${isEditing ? 'updated' : 'created'} successfully`,
+          'Éxito',
+          `Rol ${isEditing ? 'actualizado' : 'creado'} exitosamente`,
           [
             {
               text: 'OK',
@@ -105,19 +107,19 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
       onRequestClose={handleClose}
     >
       <ThemedView style={[styles.container, { backgroundColor }]}>
-        <View style={styles.header}>
+        <View style={[styles.header, { borderBottomColor: borderColor }]}>
           <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
             <Ionicons name="close" size={24} color={textColor} />
           </TouchableOpacity>
           <ThemedText style={styles.title}>
-            {isEditing ? 'Edit Role' : 'Create Role'}
+            {isEditing ? 'Editar Rol' : 'Crear Rol'}
           </ThemedText>
           <View style={styles.placeholder} />
         </View>
 
         <View style={styles.form}>
           <View style={styles.inputGroup}>
-            <ThemedText style={styles.label}>Role Name</ThemedText>
+            <ThemedText style={styles.label}>Nombre del Rol</ThemedText>
             <TextInput
               style={[
                 styles.input,
@@ -129,7 +131,7 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
               ]}
               value={name}
               onChangeText={setName}
-              placeholder="Enter role name"
+              placeholder="Ingresa el nombre del rol"
               placeholderTextColor={textColor + '80'}
               autoCapitalize="words"
               autoCorrect={false}
@@ -137,13 +139,19 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
             />
           </View>
 
+
+
           <View style={styles.actions}>
             <TouchableOpacity
-              style={[styles.button, styles.cancelButton]}
+              style={[
+                styles.button,
+                styles.cancelButton,
+                { backgroundColor: accentColor },
+              ]}
               onPress={handleClose}
               disabled={isSubmitting}
             >
-              <ThemedText style={styles.cancelButtonText}>Cancel</ThemedText>
+              <ThemedText style={[styles.cancelButtonText, { color: textColor }]}>Cancelar</ThemedText>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -157,12 +165,12 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
               disabled={isSubmitting || !name.trim()}
             >
               {isSubmitting ? (
-                <ThemedText style={styles.submitButtonText}>
-                  Saving...
+                <ThemedText style={[styles.submitButtonText, { color: textColor }]}>
+                  Guardando...
                 </ThemedText>
               ) : (
-                <ThemedText style={styles.submitButtonText}>
-                  {isEditing ? 'Update Role' : 'Create Role'}
+                <ThemedText style={[styles.submitButtonText, { color: textColor }]}>
+                  {isEditing ? 'Actualizar Rol' : 'Crear Rol'}
                 </ThemedText>
               )}
             </TouchableOpacity>
@@ -184,7 +192,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e5e5',
   },
   closeButton: {
     padding: 4,
@@ -228,7 +235,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelButton: {
-    backgroundColor: '#6b7280',
+    // backgroundColor set dynamically
   },
   submitButton: {
     // backgroundColor set dynamically
@@ -237,12 +244,10 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   cancelButtonText: {
-    color: 'white',
     fontSize: 16,
     fontWeight: '600',
   },
   submitButtonText: {
-    color: 'white',
     fontSize: 16,
     fontWeight: '600',
   },

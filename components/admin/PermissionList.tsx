@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
-import React, { useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
+import React, { useEffect } from 'react'
+import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native'
 import { useThemeColor } from '../../hooks/useThemeColor'
 import { useRolesStore } from '../../store/rolesStore'
 import { RoleDto } from '../../types/roles'
@@ -12,176 +12,123 @@ interface PermissionListProps {
 }
 
 export function PermissionList({ onManagePermissions }: PermissionListProps) {
-  const {
-    roles,
-    sectionPermissions,
-    documentPermissions,
-    permissionsLoading,
-    permissionsError,
-    fetchRoles,
-    fetchRolePermissions,
-  } = useRolesStore()
+  const { roles, rolesLoading, rolesError, fetchRoles, clearErrors } =
+    useRolesStore()
 
-  const [selectedRole, setSelectedRole] = useState<RoleDto | null>(null)
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
   const borderColor = useThemeColor({}, 'icon')
+  const backgroundColor = useThemeColor({}, 'background')
+  const cardColor = useThemeColor({}, 'card')
+  const primaryColor = useThemeColor({}, 'primaryMain')
+  const primaryLight = useThemeColor({}, 'primaryLight')
+  const errorColor = useThemeColor({}, 'error')
 
   useEffect(() => {
     fetchRoles()
   }, [])
 
-  useEffect(() => {
-    if (selectedRole) {
-      fetchRolePermissions(selectedRole.id)
-    }
-  }, [selectedRole])
-
-  const handleRoleSelect = (role: RoleDto) => {
-    setSelectedRole(role)
-  }
-
-  const renderRoleItem = (role: RoleDto) => {
-    const isSelected = selectedRole?.id === role.id
+  const renderRoleItem = ({ item: role }: { item: RoleDto }) => {
     return (
-      <TouchableOpacity
-        key={role.id}
+      <View
         style={[
-          styles.roleItem,
+          styles.roleCard,
           {
-            borderColor,
-            backgroundColor: isSelected ? tintColor + '20' : 'transparent',
+            borderColor: borderColor + '30',
+            backgroundColor: cardColor,
+            shadowColor: primaryColor,
           },
         ]}
-        onPress={() => handleRoleSelect(role)}
       >
-        <View style={styles.roleInfo}>
-          <ThemedText style={styles.roleName}>{role.name}</ThemedText>
-          <ThemedText
-            style={[styles.roleDescription, { color: textColor + '80' }]}
-          >
-            Role ID: {role.id}
-          </ThemedText>
+        <View style={styles.roleHeader}>
+          <View style={[styles.roleIcon, { backgroundColor: primaryLight }]}>
+            <Ionicons name="shield-checkmark" size={24} color={primaryColor} />
+          </View>
+          <View style={styles.roleInfo}>
+            <ThemedText style={styles.roleName}>{role.name}</ThemedText>
+            <ThemedText style={[styles.roleId, { color: textColor + '80' }]}>
+              ID: {role.id}
+            </ThemedText>
+          </View>
         </View>
+
         <TouchableOpacity
-          style={[styles.manageButton, { backgroundColor: tintColor }]}
+          style={[styles.manageButton, { backgroundColor: primaryColor }]}
           onPress={() => onManagePermissions(role)}
         >
-          <Ionicons name="settings" size={16} color="white" />
-          <ThemedText style={styles.manageButtonText}>Manage</ThemedText>
+          <Ionicons name="settings" size={18} color={backgroundColor} />
+          <ThemedText
+            style={[styles.manageButtonText, { color: backgroundColor }]}
+          >
+            Gestionar Permisos
+          </ThemedText>
         </TouchableOpacity>
-      </TouchableOpacity>
+      </View>
     )
   }
 
-  const renderPermissionSection = (
-    title: string,
-    permissions: any[],
-    type: 'section' | 'document'
-  ) => (
-    <ThemedView style={styles.permissionSection}>
-      <ThemedText style={styles.permissionSectionTitle}>{title}</ThemedText>
-      {permissions.length > 0 ? (
-        permissions.map((permission, index) => (
-          <View key={index} style={[styles.permissionItem, { borderColor }]}>
-            <View style={styles.permissionInfo}>
-              <ThemedText style={styles.permissionName}>
-                {type === 'section'
-                  ? permission.sectionName
-                  : permission.documentName}
-              </ThemedText>
-              <ThemedText
-                style={[styles.permissionAccess, { color: textColor + '80' }]}
-              >
-                Access: {permission.access}
-              </ThemedText>
-            </View>
-          </View>
-        ))
-      ) : (
-        <ThemedText style={[styles.noPermissions, { color: textColor + '60' }]}>
-          No {type} permissions assigned
-        </ThemedText>
-      )}
+  const renderEmptyState = () => (
+    <ThemedView style={styles.emptyState}>
+      <Ionicons name="shield-outline" size={64} color={textColor + '30'} />
+      <ThemedText style={[styles.emptyTitle, { color: textColor + '70' }]}>
+        No hay roles disponibles
+      </ThemedText>
+      <ThemedText style={[styles.emptySubtitle, { color: textColor + '50' }]}>
+        Crea un rol para comenzar a gestionar permisos
+      </ThemedText>
     </ThemedView>
   )
 
-  if (permissionsLoading) {
+  if (rolesLoading) {
     return (
       <ThemedView style={styles.container}>
-        <ThemedText style={styles.loadingText}>
-          Loading permissions...
-        </ThemedText>
+        <View style={styles.loadingContainer}>
+          <Ionicons name="hourglass" size={32} color={primaryColor} />
+          <ThemedText style={[styles.loadingText, { color: textColor + '80' }]}>
+            Cargando roles...
+          </ThemedText>
+        </View>
       </ThemedView>
     )
   }
 
-  if (permissionsError) {
+  if (rolesError) {
     return (
       <ThemedView style={styles.container}>
-        <ThemedText style={styles.errorText}>
-          Error: {permissionsError}
-        </ThemedText>
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle" size={32} color={errorColor} />
+          <ThemedText style={[styles.errorTitle, { color: errorColor }]}>
+            Error al cargar roles
+          </ThemedText>
+          <ThemedText style={[styles.errorText, { color: textColor + '70' }]}>
+            {rolesError}
+          </ThemedText>
+        </View>
       </ThemedView>
     )
   }
 
   return (
     <ThemedView style={styles.container}>
-      <ThemedText style={styles.title}>Permission Management</ThemedText>
-      <ThemedText style={[styles.subtitle, { color: textColor + '80' }]}>
-        Select a role to view and manage its permissions
-      </ThemedText>
-
-      <View style={styles.content}>
-        <View style={styles.rolesColumn}>
-          <ThemedText style={styles.columnTitle}>Roles</ThemedText>
-          <ScrollView
-            style={styles.rolesList}
-            showsVerticalScrollIndicator={false}
-          >
-            {roles.map(renderRoleItem)}
-          </ScrollView>
+      <View style={styles.header}>
+        <View style={styles.titleContainer}>
+          <Ionicons name="shield-checkmark" size={28} color={tintColor} />
+          <ThemedText style={styles.title}>Gestión de Permisos</ThemedText>
         </View>
-
-        <View style={styles.permissionsColumn}>
-          <ThemedText style={styles.columnTitle}>
-            {selectedRole
-              ? `Permissions for ${selectedRole.name}`
-              : 'Select a role'}
-          </ThemedText>
-          {selectedRole ? (
-            <ScrollView
-              style={styles.permissionsList}
-              showsVerticalScrollIndicator={false}
-            >
-              {renderPermissionSection(
-                'Section Permissions',
-                sectionPermissions,
-                'section'
-              )}
-              {renderPermissionSection(
-                'Document Permissions',
-                documentPermissions,
-                'document'
-              )}
-            </ScrollView>
-          ) : (
-            <ThemedView style={styles.noSelection}>
-              <Ionicons
-                name="shield-outline"
-                size={48}
-                color={textColor + '40'}
-              />
-              <ThemedText
-                style={[styles.noSelectionText, { color: textColor + '60' }]}
-              >
-                Select a role to view its permissions
-              </ThemedText>
-            </ThemedView>
-          )}
-        </View>
+        <ThemedText style={[styles.subtitle, { color: textColor + '80' }]}>
+          Selecciona un rol para gestionar sus permisos
+        </ThemedText>
       </View>
+
+      <FlatList
+        data={roles}
+        renderItem={renderRoleItem}
+        keyExtractor={(item) => item.id.toString()}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContainer}
+        ListEmptyComponent={renderEmptyState}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+      />
     </ThemedView>
   )
 }
@@ -189,119 +136,125 @@ export function PermissionList({ onManagePermissions }: PermissionListProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 16,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 8,
+  header: {
+    marginBottom: 24,
   },
-  subtitle: {
-    fontSize: 14,
-    marginBottom: 20,
-  },
-  content: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 20,
-  },
-  rolesColumn: {
-    flex: 1,
-  },
-  permissionsColumn: {
-    flex: 2,
-  },
-  columnTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
-  rolesList: {
-    flex: 1,
-  },
-  roleItem: {
+  titleContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
     marginBottom: 8,
-    borderRadius: 8,
+    gap: 12,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '700',
+  },
+  subtitle: {
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  listContainer: {
+    paddingBottom: 20,
+  },
+  separator: {
+    height: 12,
+  },
+  roleCard: {
+    padding: 20,
+    borderRadius: 16,
     borderWidth: 1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  roleHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+    gap: 12,
+  },
+  roleIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   roleInfo: {
     flex: 1,
   },
   roleName: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 2,
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 4,
+    lineHeight: 24,
   },
-  roleDescription: {
-    fontSize: 12,
+  roleId: {
+    fontSize: 14,
+    fontWeight: '500',
   },
   manageButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-    gap: 4,
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    gap: 8,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 2,
   },
   manageButtonText: {
-    color: 'white',
-    fontSize: 12,
+    fontSize: 16,
     fontWeight: '600',
   },
-  permissionsList: {
-    flex: 1,
-  },
-  permissionSection: {
-    marginBottom: 20,
-  },
-  permissionSectionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  permissionItem: {
-    padding: 12,
-    marginBottom: 6,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  permissionInfo: {
-    flex: 1,
-  },
-  permissionName: {
-    fontSize: 14,
-    fontWeight: '500',
-    marginBottom: 2,
-  },
-  permissionAccess: {
-    fontSize: 12,
-  },
-  noPermissions: {
-    fontSize: 12,
-    fontStyle: 'italic',
-    textAlign: 'center',
-    paddingVertical: 20,
-  },
-  noSelection: {
+  emptyState: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 60,
   },
-  noSelectionText: {
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  emptySubtitle: {
     fontSize: 14,
-    marginTop: 12,
     textAlign: 'center',
+    lineHeight: 20,
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
   },
   loadingText: {
-    textAlign: 'center',
-    marginTop: 50,
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  errorContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    gap: 12,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: '600',
   },
   errorText: {
+    fontSize: 14,
     textAlign: 'center',
-    marginTop: 50,
-    color: 'red',
+    lineHeight: 20,
   },
 })

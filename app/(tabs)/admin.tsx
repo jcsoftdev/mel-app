@@ -1,31 +1,77 @@
 import { Ionicons } from '@expo/vector-icons'
-import React, { useState } from 'react'
-import { StyleSheet, TouchableOpacity, View } from 'react-native'
-import { ThemedText } from '../../components/ThemedText'
-import { ThemedView } from '../../components/ThemedView'
-import Wrapper from '../../components/Wrapper'
+import { useRouter } from 'expo-router'
+import React, { useEffect, useState } from 'react'
+import {
+  ActivityIndicator,
+  Dimensions,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 import { PermissionList } from '../../components/admin/PermissionList'
 import { RoleForm } from '../../components/admin/RoleForm'
 import { RoleList } from '../../components/admin/RoleList'
 import { UserForm } from '../../components/admin/UserForm'
 import { UserList } from '../../components/admin/UserList'
+import PermissionsModal from '../../components/PermissionsModal'
+import { ThemedText } from '../../components/ThemedText'
+import { ThemedView } from '../../components/ThemedView'
+import UserRolesModal from '../../components/UserRolesModal'
+import Wrapper from '../../components/Wrapper'
 import { useThemeColor } from '../../hooks/useThemeColor'
+import { useAuthStore } from '../../store/authStore'
+import { useSectionsStore } from '../../store/sectionsStore'
 import { RoleDto, UserDto } from '../../types/roles'
+
+const { width: screenWidth } = Dimensions.get('window')
+const getResponsiveIconSize = () => {
+  if (screenWidth < 350) return 20
+  if (screenWidth < 400) return 22
+  return 24
+}
+
+const getResponsiveFontSize = () => {
+  if (screenWidth < 350) return 10
+  if (screenWidth < 400) return 10.5
+  return 11
+}
 
 export default function AdminScreen() {
   const [activeSection, setActiveSection] = useState<
-    'roles' | 'users' | 'permissions'
+    'roles' | 'users' | 'permissions' | 'sections'
   >('roles')
   const [showRoleForm, setShowRoleForm] = useState(false)
   const [showUserForm, setShowUserForm] = useState(false)
+  const [userRolesModalVisible, setUserRolesModalVisible] = useState(false)
+  const [permissionsModalVisible, setPermissionsModalVisible] = useState(false)
   const [selectedRole, setSelectedRole] = useState<RoleDto | null>(null)
   const [selectedUser, setSelectedUser] = useState<UserDto | null>(null)
 
+  const router = useRouter()
+
+  const primaryColor = useThemeColor({}, 'primaryMain')
+  const primaryDark = useThemeColor({}, 'primaryDark')
+  const themeTextColor = useThemeColor({}, 'text')
+  const themeBackgroundColor = useThemeColor({}, 'background')
+  const { user } = useAuthStore()
+  const { syncSections, syncLoading } = useSectionsStore()
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
 
+  const isAdmin = user?.roles?.includes('admin')
+
+  useEffect(() => {
+    if (!isAdmin) {
+      router.replace('/(tabs)')
+    }
+  }, [isAdmin, router])
+
+  if (!isAdmin) {
+    return null
+  }
+
   const renderSectionButton = (
-    section: 'roles' | 'users' | 'permissions',
+    section: 'roles' | 'users' | 'permissions' | 'sections',
     icon: string,
     title: string
   ) => (
@@ -42,7 +88,7 @@ export default function AdminScreen() {
     >
       <Ionicons
         name={icon as any}
-        size={24}
+        size={getResponsiveIconSize()}
         color={activeSection === section ? 'white' : textColor}
         style={styles.buttonIcon}
       />
@@ -51,6 +97,7 @@ export default function AdminScreen() {
           styles.sectionButtonText,
           {
             color: activeSection === section ? 'white' : textColor,
+            fontSize: getResponsiveFontSize(),
           },
         ]}
       >
@@ -80,13 +127,38 @@ export default function AdminScreen() {
   }
 
   const handleManageUserRoles = (user: UserDto) => {
-    // TODO: Implement user roles management modal
-    console.log('Manage roles for user:', user.name)
+    setSelectedUser(user)
+    setUserRolesModalVisible(true)
   }
 
   const handleManagePermissions = (role: RoleDto) => {
-    // TODO: Implement permission management modal
-    console.log('Manage permissions for role:', role.name)
+    setSelectedRole(role)
+    setPermissionsModalVisible(true)
+  }
+
+  const closeUserRolesModal = () => {
+    setUserRolesModalVisible(false)
+    setSelectedUser(null)
+  }
+
+  const closePermissionsModal = () => {
+    setPermissionsModalVisible(false)
+    setSelectedRole(null)
+  }
+
+  const handleSyncSections = async () => {
+    try {
+      const success = await syncSections()
+      if (success) {
+        console.log('Secciones sincronizadas exitosamente')
+      } else {
+        console.error(
+          'Error al sincronizar secciones: No se pudo completar la operación'
+        )
+      }
+    } catch (error) {
+      console.error('Error al sincronizar secciones:', error)
+    }
   }
 
   const renderContent = () => {
@@ -110,6 +182,34 @@ export default function AdminScreen() {
         )
       case 'permissions':
         return <PermissionList onManagePermissions={handleManagePermissions} />
+      case 'sections':
+        return (
+          <View style={styles.contentSection}>
+            <ThemedText style={styles.sectionTitle}>
+              Gestión de Secciones
+            </ThemedText>
+            <TouchableOpacity
+              style={[
+                styles.syncButton,
+                {
+                  backgroundColor: syncLoading ? primaryDark : primaryColor,
+                  opacity: syncLoading ? 0.7 : 1,
+                },
+              ]}
+              onPress={handleSyncSections}
+              disabled={syncLoading}
+            >
+              {syncLoading ? (
+                <ActivityIndicator size="small" color={themeTextColor} />
+              ) : (
+                <Ionicons name="sync" size={20} color={'white'} />
+              )}
+              <ThemedText style={styles.syncButtonText}>
+                {syncLoading ? 'Sincronizando...' : 'Sincronizar Secciones'}
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
+        )
       default:
         return null
     }
@@ -118,16 +218,13 @@ export default function AdminScreen() {
   return (
     <Wrapper>
       <ThemedView style={styles.container}>
-        <ThemedText style={styles.title}>Admin Panel</ThemedText>
+        <ThemedText style={styles.title}>Panel de Administración</ThemedText>
 
         <View style={styles.navigation}>
           {renderSectionButton('roles', 'people', 'Roles')}
-          {renderSectionButton('users', 'person', 'Users')}
-          {renderSectionButton(
-            'permissions',
-            'shield-checkmark',
-            'Permissions'
-          )}
+          {renderSectionButton('users', 'person', 'Usuarios')}
+          {renderSectionButton('permissions', 'shield-checkmark', 'Permisos')}
+          {renderSectionButton('sections', 'folder', 'Secciones')}
         </View>
 
         <View style={styles.content}>{renderContent()}</View>
@@ -155,6 +252,18 @@ export default function AdminScreen() {
             // Form will handle closing and success message
           }}
         />
+
+        <UserRolesModal
+          visible={userRolesModalVisible}
+          user={selectedUser}
+          onClose={closeUserRolesModal}
+        />
+
+        <PermissionsModal
+          visible={permissionsModalVisible}
+          role={selectedRole}
+          onClose={closePermissionsModal}
+        />
       </ThemedView>
     </Wrapper>
   )
@@ -172,25 +281,30 @@ const styles = StyleSheet.create({
   },
   navigation: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingHorizontal: 20,
+    justifyContent: 'space-between',
+    paddingHorizontal: screenWidth < 350 ? 12 : 16,
     marginBottom: 20,
+    gap: screenWidth < 350 ? 4 : 8,
+    flexWrap: screenWidth < 320 ? 'wrap' : 'nowrap',
   },
   sectionButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginHorizontal: 4,
-    borderRadius: 8,
+    paddingVertical: screenWidth < 350 ? 12 : 16,
+    paddingHorizontal: screenWidth < 350 ? 6 : 8,
+    borderRadius: 12,
+    minHeight: screenWidth < 350 ? 70 : 80,
+    maxWidth: screenWidth < 400 ? 100 : 120,
   },
   buttonIcon: {
-    marginBottom: 4,
+    marginBottom: 6,
   },
   sectionButtonText: {
-    fontSize: 12,
     fontWeight: '600',
+    textAlign: 'center',
+    lineHeight: screenWidth < 350 ? 12 : 14,
+    flexShrink: 1,
   },
   content: {
     flex: 1,
@@ -208,5 +322,20 @@ const styles = StyleSheet.create({
     opacity: 0.5,
     fontStyle: 'italic',
     marginTop: 40,
+  },
+  syncButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    gap: 8,
+    marginTop: 16,
+  },
+  syncButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
   },
 })

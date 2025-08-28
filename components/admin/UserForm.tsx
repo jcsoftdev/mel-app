@@ -36,6 +36,10 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
   const inputBackgroundColor = useThemeColor({}, 'icon')
+  const primaryColor = useThemeColor({}, 'primaryMain')
+  const borderColor = useThemeColor({}, 'border')
+  const cardColor = useThemeColor({}, 'card')
+  const accentColor = useThemeColor({}, 'accentMain')
 
   const isEditing = !!user
 
@@ -47,7 +51,7 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
         setEmail(user.email)
         setPassword('')
         // Extract role IDs from user's roles
-        const userRoleIds = user.userRoles?.map((ur) => ur.roleId) || []
+        const userRoleIds = user.roles?.map((ur) => ur.roleId) || []
         setSelectedRoleIds(userRoleIds)
       } else {
         setName('')
@@ -75,21 +79,27 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
 
   const validateForm = () => {
     if (!name.trim()) {
-      Alert.alert('Validation Error', 'Name is required')
+      Alert.alert('Error de Validación', 'El nombre es requerido')
       return false
     }
     if (!email.trim()) {
-      Alert.alert('Validation Error', 'Email is required')
+      Alert.alert('Error de Validación', 'El email es requerido')
       return false
     }
     if (!isEditing && !password.trim()) {
-      Alert.alert('Validation Error', 'Password is required for new users')
+      Alert.alert(
+        'Error de Validación',
+        'La contraseña es requerida para nuevos usuarios'
+      )
       return false
     }
     // Basic email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(email.trim())) {
-      Alert.alert('Validation Error', 'Please enter a valid email address')
+      Alert.alert(
+        'Error de Validación',
+        'Por favor ingresa una dirección de email válida'
+      )
       return false
     }
     return true
@@ -123,8 +133,8 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
 
       if (result) {
         Alert.alert(
-          'Success',
-          `User ${isEditing ? 'updated' : 'created'} successfully`,
+          'Éxito',
+          `Usuario ${isEditing ? 'actualizado' : 'creado'} correctamente`,
           [
             {
               text: 'OK',
@@ -160,19 +170,19 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
       onRequestClose={handleClose}
     >
       <ThemedView style={[styles.container, { backgroundColor }]}>
-        <View style={styles.header}>
+        <View style={[styles.header, { borderBottomColor: borderColor }]}>
           <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
             <Ionicons name="close" size={24} color={textColor} />
           </TouchableOpacity>
           <ThemedText style={styles.title}>
-            {isEditing ? 'Edit User' : 'Create User'}
+            {isEditing ? 'Editar Usuario' : 'Crear Usuario'}
           </ThemedText>
           <View style={styles.placeholder} />
         </View>
 
         <ScrollView style={styles.form} showsVerticalScrollIndicator={false}>
           <View style={styles.inputGroup}>
-            <ThemedText style={styles.label}>Name</ThemedText>
+            <ThemedText style={styles.label}>Nombre</ThemedText>
             <TextInput
               style={[
                 styles.input,
@@ -184,7 +194,7 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
               ]}
               value={name}
               onChangeText={setName}
-              placeholder="Enter user name"
+              placeholder="Ingresa el nombre del usuario"
               placeholderTextColor={textColor + '80'}
               autoCapitalize="words"
               autoCorrect={false}
@@ -205,7 +215,7 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
               ]}
               value={email}
               onChangeText={setEmail}
-              placeholder="Enter email address"
+              placeholder="Ingresa la dirección de email"
               placeholderTextColor={textColor + '80'}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -216,7 +226,8 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
 
           <View style={styles.inputGroup}>
             <ThemedText style={styles.label}>
-              Password {isEditing && '(leave blank to keep current)'}
+              Contraseña{' '}
+              {isEditing && '(dejar en blanco para mantener la actual)'}
             </ThemedText>
             <TextInput
               style={[
@@ -229,7 +240,9 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
               ]}
               value={password}
               onChangeText={setPassword}
-              placeholder={isEditing ? 'Enter new password' : 'Enter password'}
+              placeholder={
+                isEditing ? 'Ingresa nueva contraseña' : 'Ingresa contraseña'
+              }
               placeholderTextColor={textColor + '80'}
               secureTextEntry
               autoCapitalize="none"
@@ -279,12 +292,18 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
 
           <View style={styles.actions}>
             <TouchableOpacity
-              style={[styles.button, styles.cancelButton]}
-              onPress={handleClose}
-              disabled={isSubmitting}
-            >
-              <ThemedText style={styles.cancelButtonText}>Cancel</ThemedText>
-            </TouchableOpacity>
+                style={[
+                  styles.button,
+                  styles.cancelButton,
+                  { backgroundColor: accentColor },
+                ]}
+                onPress={handleClose}
+                disabled={isSubmitting}
+              >
+                <ThemedText style={[styles.cancelButtonText, { color: textColor }]}>
+                  Cancelar
+                </ThemedText>
+              </TouchableOpacity>
 
             <TouchableOpacity
               style={[
@@ -302,14 +321,14 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
               }
             >
               {isSubmitting ? (
-                <ThemedText style={styles.submitButtonText}>
-                  Saving...
-                </ThemedText>
-              ) : (
-                <ThemedText style={styles.submitButtonText}>
-                  {isEditing ? 'Update User' : 'Create User'}
-                </ThemedText>
-              )}
+                  <ThemedText style={[styles.submitButtonText, { color: textColor }]}>
+                    Guardando...
+                  </ThemedText>
+                ) : (
+                  <ThemedText style={[styles.submitButtonText, { color: textColor }]}>
+                    {isEditing ? 'Actualizar Usuario' : 'Crear Usuario'}
+                  </ThemedText>
+                )}
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -329,7 +348,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e5e5',
   },
   closeButton: {
     padding: 4,
@@ -390,7 +408,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelButton: {
-    backgroundColor: '#6b7280',
+    // backgroundColor set dynamically
   },
   submitButton: {
     // backgroundColor set dynamically
@@ -399,12 +417,10 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   cancelButtonText: {
-    color: 'white',
     fontSize: 16,
     fontWeight: '600',
   },
   submitButtonText: {
-    color: 'white',
     fontSize: 16,
     fontWeight: '600',
   },

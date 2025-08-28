@@ -4,35 +4,39 @@
  */
 
 /**
- * Modern and accessible color system for the SOLID Management System interface.
- * Primary: Contemporary Red with violet undertones for a modern, sophisticated look
- * Accent: Complementary violet tones to enhance the modern feel
+ * Modern and accessible color system for the Travipur Management System interface.
+ * Primary: Teal/Turquoise colors extracted from the Travipur logo
+ * Accent: Complementary blue tones to enhance the brand identity
  * Using WCAG 2.1 compliant contrast ratios
  */
 
-// Primary color palette - Modern Red with violet undertones
+// Primary color palette - Teal/Turquoise from Travipur logo
 const primary = {
-  50: '#FFF1F5', // Lightest pink-red
-  100: '#FFE4ED', // Light pink-red
-  200: '#FF4D6D', // Bright red-pink
-  300: '#E31B54', // Vibrant red
-  400: '#DC004E', // Main primary - Modern crimson
-  500: '#C9184A', // Deep red
-  600: '#A4133C', // Dark red
+  50: '#E0F7FA', // Lightest teal
+  100: '#B2EBF2', // Light teal
+  200: '#80DEEA', // Medium light teal
+  300: '#4DD0E1', // Bright teal from logo
+  400: '#26C6DA', // Medium teal
+  500: '#00BCD4', // Standard teal
+  600: '#00ACC1', // Main primary - Travipur teal
+  700: '#0097A7', // Dark teal
+  800: '#00838F', // Darker teal
+  900: '#006064', // Darkest teal
 }
 
-// Accent color palette - Modern Violet tones
+// Accent color palette - Complementary blue tones
 const accent = {
-  300: '#C084FC', // Medium violet
-  400: '#9333EA', // Rich violet
-  500: '#7E22CE', // Deep violet
+  300: '#64B5F6', // Light blue
+  400: '#42A5F5', // Medium blue
+  500: '#2196F3', // Standard blue
+  600: '#1E88E5', // Dark blue
 }
 
-const primaryColorLight = primary[400] // Modern crimson
-const primaryColorDark = primary[300] // Vibrant red for dark mode
+const primaryColorLight = primary[600] // Travipur teal
+const primaryColorDark = primary[300] // Bright teal for dark mode
 
-const accentColorLight = accent[400] // Rich violet
-const accentColorDark = accent[300] // Medium violet for dark mode
+const accentColorLight = accent[500] // Standard blue
+const accentColorDark = accent[300] // Light blue for dark mode
 
 // Neutral shades for better readability
 const neutral = {
@@ -53,19 +57,19 @@ export const Colors = {
     tabIconDefault: neutral[200], // Light gray
     tabIconSelected: primaryColorLight,
     button: primaryColorLight,
-    // Additional semantic colors
+    border: neutral[200], // Light gray for borders
     success: '#2E7D32', // Dark green
-    error: primary[500], // Deep red for errors
+    error: '#D32F2F', // Red for errors
     warning: '#F57C00', // Dark orange
-    info: accent[300], // Medium violet for info
-    // Primary variations
-    primaryLight: primary[200], // Bright red-pink
+    info: accent[400], // Medium blue for info
+    card: '#FFFFFF', // White for cards
+    primaryLight: primary[200], // Medium light teal
     primaryMain: primaryColorLight,
-    primaryDark: primary[600], // Dark red
-    // Accent variations
-    accentLight: accent[300], // Medium violet
+    primaryDark: primary[800], // Darker teal
+    secondary: primary[100], // Light teal
+    accentLight: accent[300], // Light blue
     accentMain: accentColorLight,
-    accentDark: accent[500], // Deep violet
+    accentDark: accent[600], // Dark blue
   },
   dark: {
     text: neutral[100], // Very light gray for dark mode
@@ -75,18 +79,18 @@ export const Colors = {
     tabIconDefault: neutral[700], // Medium gray
     tabIconSelected: primaryColorDark,
     button: primaryColorDark,
-    // Additional semantic colors
+    border: neutral[700], // Medium gray for borders in dark mode
     success: '#66BB6A', // Light green for dark mode
-    error: primary[300], // Vibrant red for visibility
+    error: '#EF5350', // Light red for visibility
     warning: '#FFB74D', // Light orange for dark mode
-    info: accent[300], // Medium violet for info
-    // Primary variations
-    primaryLight: primary[100], // Light pink-red
+    info: accent[300], // Light blue for info
+    card: neutral[800], // Dark gray for cards
+    primaryLight: primary[100], // Light teal
     primaryMain: primaryColorDark,
-    primaryDark: primary[400], // Modern crimson
-    // Accent variations
-    accentLight: accent[300], // Medium violet
+    primaryDark: primary[600], // Travipur teal
+    secondary: primary[200], // Medium light teal
+    accentLight: accent[300], // Light blue
     accentMain: accentColorDark,
-    accentDark: accent[400], // Rich violet
+    accentDark: accent[500], // Standard blue
   },
 }

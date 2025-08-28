@@ -39,6 +39,9 @@ export function UserList({
   const borderColor = useThemeColor({}, 'icon')
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
+  const primaryColor = useThemeColor({}, 'primaryMain')
+  const errorColor = useThemeColor({}, 'error')
+  const accentColor = useThemeColor({}, 'accentMain')
 
   useEffect(() => {
     fetchUsers()
@@ -52,17 +55,17 @@ export function UserList({
 
   const handleDeleteUser = (user: UserDto) => {
     Alert.alert(
-      'Delete User',
-      `Are you sure you want to delete the user "${user.name}"?`,
+      'Eliminar Usuario',
+      `¿Estás seguro de que quieres eliminar al usuario "${user.name}"?`,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: 'Cancelar', style: 'cancel' },
         {
-          text: 'Delete',
+          text: 'Eliminar',
           style: 'destructive',
           onPress: async () => {
             const success = await deleteUser(user.id)
             if (success) {
-              Alert.alert('Success', 'User deleted successfully')
+              Alert.alert('Éxito', 'Usuario eliminado correctamente')
             }
           },
         },
@@ -80,11 +83,11 @@ export function UserList({
           <ThemedText style={styles.userName}>{item.name}</ThemedText>
           <ThemedText style={styles.userEmail}>{item.email}</ThemedText>
           <ThemedText style={styles.userDate}>
-            Created: {new Date(item.createdAt).toLocaleDateString()}
+            Creado: {new Date(item.createdAt).toLocaleDateString()}
           </ThemedText>
-          {item.userRoles && (
+          {item.roles && (
             <ThemedText style={styles.userRoles}>
-              {item.userRoles.length} role(s) assigned
+              {item.roles.length} rol(es) asignado(s)
             </ThemedText>
           )}
         </View>
@@ -92,24 +95,28 @@ export function UserList({
 
       <View style={styles.userActions}>
         <TouchableOpacity
-          style={[styles.actionButton, { backgroundColor: '#8b5cf6' }]}
+          style={[styles.actionButton, { backgroundColor: accentColor }]}
           onPress={() => onManageUserRoles?.(item)}
         >
-          <Ionicons name="people" size={16} color="white" />
+          <Ionicons name="people" size={16} color={backgroundColor} />
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionButton, { backgroundColor: tintColor }]}
+          style={[styles.actionButton, { backgroundColor: primaryColor }]}
           onPress={() => onEditUser?.(item)}
         >
-          <Ionicons name="pencil" size={16} color="white" />
+          <Ionicons name="pencil" size={16} color={backgroundColor} />
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionButton, styles.deleteButton]}
+          style={[
+            styles.actionButton,
+            styles.deleteButton,
+            { backgroundColor: errorColor },
+          ]}
           onPress={() => handleDeleteUser(item)}
         >
-          <Ionicons name="trash" size={16} color="white" />
+          <Ionicons name="trash" size={16} color={backgroundColor} />
         </TouchableOpacity>
       </View>
     </ThemedView>
@@ -118,7 +125,7 @@ export function UserList({
   if (usersLoading && users.length === 0) {
     return (
       <ThemedView style={styles.container}>
-        <ThemedText style={styles.loadingText}>Loading users...</ThemedText>
+        <ThemedText style={styles.loadingText}>Cargando usuarios...</ThemedText>
       </ThemedView>
     )
   }
@@ -126,13 +133,17 @@ export function UserList({
   return (
     <ThemedView style={styles.container}>
       <View style={styles.header}>
-        <ThemedText style={styles.title}>Users</ThemedText>
+        <ThemedText style={styles.title}>Usuarios</ThemedText>
         <TouchableOpacity
-          style={[styles.createButton, { backgroundColor: tintColor }]}
+          style={[styles.createButton, { backgroundColor: primaryColor }]}
           onPress={onCreateUser}
         >
-          <Ionicons name="add" size={20} color="white" />
-          <ThemedText style={styles.createButtonText}>Create User</ThemedText>
+          <Ionicons name="add" size={20} color={backgroundColor} />
+          <ThemedText
+            style={[styles.createButtonText, { color: backgroundColor }]}
+          >
+            Crear Usuario
+          </ThemedText>
         </TouchableOpacity>
       </View>
 
@@ -144,9 +155,11 @@ export function UserList({
             color={textColor}
             style={styles.emptyIcon}
           />
-          <ThemedText style={styles.emptyText}>No users found</ThemedText>
+          <ThemedText style={styles.emptyText}>
+            No se encontraron usuarios
+          </ThemedText>
           <ThemedText style={styles.emptySubtext}>
-            Create your first user to get started
+            Crea tu primer usuario para comenzar
           </ThemedText>
         </ThemedView>
       ) : (
@@ -187,7 +200,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   createButtonText: {
-    color: 'white',
     fontWeight: '600',
     marginLeft: 4,
   },
@@ -235,9 +247,7 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 6,
   },
-  deleteButton: {
-    backgroundColor: '#ef4444',
-  },
+  deleteButton: {},
   loadingText: {
     textAlign: 'center',
     fontSize: 16,

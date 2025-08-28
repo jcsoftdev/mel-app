@@ -5,6 +5,7 @@ import React from 'react'
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native'
 
 import { useThemeColor } from '@/hooks/useThemeColor'
+import { useAuthStore } from '@/store/authStore'
 import { useSectionsStore } from '@/store/sectionsStore'
 
 interface RouteParams {
@@ -32,13 +33,40 @@ const TabBarBackground = ({ backgroundColor }: { backgroundColor: string }) => {
 export default function TabLayout() {
   const router = useRouter()
   const { findSectionById } = useSectionsStore()
-  const tintColor = useThemeColor({}, 'tint')
-  const textColor = useThemeColor({}, 'text')
+  const { user, logout } = useAuthStore()
   const background = useThemeColor({}, 'background')
+  const textColor = useThemeColor({}, 'text')
+  const tintColor = useThemeColor({}, 'tint')
   const tabBarBackground = useThemeColor(
     { light: 'background', dark: 'background' },
     'primaryLight'
   )
+
+  const isAdmin = React.useMemo(() => {
+    if (!user || !user.roles || !Array.isArray(user.roles)) {
+      console.log('🔍 Tab Layout Debug - No valid user or roles:', {
+        hasUser: !!user,
+        userRoles: user?.roles,
+        isArray: Array.isArray(user?.roles),
+      })
+      return false
+    }
+
+    const hasAdminRole = user.roles.includes('admin')
+    console.log('🔍 Tab Layout Debug - isAdmin calculation:', {
+      userId: user.id,
+      userRoles: user.roles,
+      hasAdminRole,
+      rolesType: typeof user.roles,
+      timestamp: new Date().toISOString(),
+    })
+    return hasAdminRole
+  }, [user?.id, user?.roles])
+
+  const handleLogout = async () => {
+    await logout()
+    router.replace('/(auth)/login')
+  }
 
   const handleBack = (route: RouteType) => {
     const isPdfViewer = route.name === 'pdf-viewer'
@@ -97,6 +125,19 @@ export default function TabLayout() {
             </TouchableOpacity>
           ) : null
         },
+        headerRight: () => (
+          <TouchableOpacity
+            onPress={handleLogout}
+            style={{
+              marginRight: Platform.OS === 'ios' ? 8 : 16,
+              padding: 8,
+              borderRadius: 20,
+              backgroundColor: 'rgba(211, 47, 47, 0.1)',
+            }}
+          >
+            <Ionicons name="log-out-outline" size={24} color="#D32F2F" />
+          </TouchableOpacity>
+        ),
         tabBarStyle: {
           backgroundColor: 'transparent',
           position: 'absolute',
@@ -112,7 +153,7 @@ export default function TabLayout() {
         name="index"
         options={({ route }) => ({
           // @ts-expect-error - params are properly typed at runtime
-          title: route.params?.title || 'IMPLEMENTACIÓN ISO 45001',
+          title: route.params?.title || 'Inicio',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'home' : 'home-outline'}
@@ -122,7 +163,6 @@ export default function TabLayout() {
           ),
         })}
       />
-
       <Tabs.Screen
         name="admin"
         options={{
@@ -134,8 +174,11 @@ export default function TabLayout() {
               color={color}
             />
           ),
+          tabBarButton: isAdmin ? undefined : () => null,
+          tabBarItemStyle: { display: isAdmin ? 'flex' : 'none' },
         }}
       />
+
       <Tabs.Screen
         name="pdf-viewer"
         options={({ route }) => {
@@ -150,9 +193,8 @@ export default function TabLayout() {
             title: params?.title || 'PDF Viewer',
             href: null,
             headerShown: !isFullScreen,
-            tabBarStyle: {
-              display: 'none',
-            },
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
             headerLeft: () => (
               <TouchableOpacity
                 onPress={() => handleBack(route)}

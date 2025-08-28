@@ -77,6 +77,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Clear token from API service
       apiService.clearToken()
 
+      // Clear all stores
+      const { useRolesStore } = await import('./rolesStore')
+      const { useSectionsStore } = await import('./sectionsStore')
+      const { usePdfStore } = await import('./pdfStore')
+      
+      useRolesStore.getState().reset()
+      useSectionsStore.getState().reset()
+      await usePdfStore.getState().clearCache()
+
       set({
         isAuthenticated: false,
         user: null,
@@ -122,11 +131,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             isLoading: false,
           })
         } else {
-          console.log('✅ Token is valid, user authenticated')
-          // Token is valid
+          console.log('✅ Token is valid, updating user data with fresh profile')
+          // Token is valid, update user data with fresh profile data
+          const updatedUser = profileResponse.data!
+          await storageService.saveUser(updatedUser)
+          
+          console.log('🔍 Updated user data:', {
+            userId: updatedUser.id,
+            roles: updatedUser.roles,
+            hasAdminRole: updatedUser.roles?.includes('admin')
+          })
+          
           set({
             isAuthenticated: true,
-            user,
+            user: updatedUser,
             isLoading: false,
           })
         }

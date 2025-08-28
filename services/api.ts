@@ -37,7 +37,7 @@ interface LoginResponse {
     email: string
     firstName?: string
     lastName?: string
-    role: string
+    roles: string[]
     createdAt: string
     updatedAt: string
   }
@@ -130,8 +130,6 @@ class ApiService {
     return this.request<LoginResponse['user']>('/auth/profile')
   }
 
-
-
   // File download
   async downloadFile(fileId: string) {
     return this.request(`/files/${fileId}`)
@@ -151,6 +149,7 @@ class ApiService {
   // Sections operations
   async getSectionsTree(): Promise<SectionTreeResponse[]> {
     const response = await this.request('/sections/tree')
+    console.log({ response })
     return response.data as SectionTreeResponse[]
   }
 
@@ -289,6 +288,18 @@ class ApiService {
   async deleteUser(id: string): Promise<void> {
     await this.request(`/users/${id}`, {
       method: 'DELETE',
+    })
+  }
+
+  async syncUsers(): Promise<ApiResponse<any>> {
+    return this.request('/users/sync', {
+      method: 'POST',
+    })
+  }
+
+  async syncSections(): Promise<ApiResponse<any>> {
+    return this.request('/users/sync', {
+      method: 'POST',
     })
   }
 

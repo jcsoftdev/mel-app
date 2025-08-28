@@ -50,6 +50,7 @@ interface RolesState {
     data: PatchUserRolesDto
   ) => Promise<UserDto | null>
   deleteUser: (id: string) => Promise<boolean>
+  syncUsers: () => Promise<boolean>
   selectUser: (userId: string) => Promise<void>
   clearSelectedUser: () => void
 
@@ -315,15 +316,45 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     }
   },
 
+  syncUsers: async () => {
+    set({ usersLoading: true, usersError: null })
+    try {
+      const response = await apiService.syncUsers()
+      if (response.error) {
+        set({
+          usersError: response.error,
+          usersLoading: false,
+        })
+        return false
+      }
+
+      // Refresh users list after sync
+      const users = await apiService.getUsers()
+      set({
+        users,
+        usersLoading: false,
+        usersError: null,
+      })
+      return true
+    } catch (error) {
+      set({
+        usersError:
+          error instanceof Error ? error.message : 'Failed to sync users',
+        usersLoading: false,
+      })
+      return false
+    }
+  },
+
   selectUser: async (userId: string) => {
     set({ usersLoading: true, usersError: null })
     try {
       const user = await apiService.getUser(userId)
       const { roles } = get()
 
-      // Extract user roles from the user's userRoles junction table
+      // Extract user roles from the user's roles junction table
       const userRoles =
-        user.userRoles?.map((ur: any) => ur.role).filter(Boolean) || []
+        user.roles?.map((ur: any) => ur.role).filter(Boolean) || []
 
       const userWithRoles: UserWithRoles = {
         ...user,
