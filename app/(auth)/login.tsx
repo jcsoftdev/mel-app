@@ -1,15 +1,11 @@
-import React, { useState, useEffect } from 'react'
-import {
-  StyleSheet,
-  TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native'
-import { useRouter } from 'expo-router'
-import { useAuthStore } from '@/store/authStore'
 import ThemedInput from '@/components/ThemedInput'
 import { ThemedText } from '@/components/ThemedText'
 import { ThemedView } from '@/components/ThemedView'
 import { useThemeColor } from '@/hooks/useThemeColor'
+import { useAuthStore } from '@/store/authStore'
+import { useRouter } from 'expo-router'
+import React, { useEffect, useState } from 'react'
+import { ActivityIndicator, StyleSheet, TouchableOpacity } from 'react-native'
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('')
@@ -17,7 +13,14 @@ export default function LoginScreen() {
   const [emailError, setEmailError] = useState('')
   const [passwordError, setPasswordError] = useState('')
   const router = useRouter()
-  const { login, isLoading, error, clearError, initializeAuth, isAuthenticated } = useAuthStore()
+  const {
+    login,
+    isLoading,
+    error,
+    clearError,
+    initializeAuth,
+    isAuthenticated,
+  } = useAuthStore()
   const tintColor = useThemeColor({}, 'tint')
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export default function LoginScreen() {
       const timer = setTimeout(() => {
         clearError()
       }, 5000) // Clear error after 5 seconds
-      
+
       return () => clearTimeout(timer)
     }
   }, [error])
@@ -73,18 +76,18 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     // Clear previous errors
     clearError()
-    
+
     // Validate inputs
     const isEmailValid = validateEmail(email)
     const isPasswordValid = validatePassword(password)
-    
+
     if (!isEmailValid || !isPasswordValid) {
       return
     }
 
     try {
       const success = await login(email, password)
-      
+
       if (success) {
         router.replace('/(tabs)')
       }
@@ -92,6 +95,23 @@ export default function LoginScreen() {
     } catch (error) {
       console.error('Login error:', error)
     }
+  }
+
+  // Show loading while checking authentication status
+  if (isLoading) {
+    return (
+      <ThemedView style={styles.container}>
+        <ActivityIndicator size="large" color={tintColor} />
+        <ThemedText style={{ marginTop: 16 }}>
+          Checking authentication...
+        </ThemedText>
+      </ThemedView>
+    )
+  }
+
+  // Don't render login form if already authenticated (will redirect)
+  if (isAuthenticated) {
+    return null
   }
 
   return (
@@ -133,7 +153,10 @@ export default function LoginScreen() {
         ) : null}
 
         <TouchableOpacity
-          style={[styles.button, { backgroundColor: tintColor, opacity: isLoading ? 0.7 : 1 }]}
+          style={[
+            styles.button,
+            { backgroundColor: tintColor, opacity: isLoading ? 0.7 : 1 },
+          ]}
           onPress={handleLogin}
           disabled={isLoading}
         >

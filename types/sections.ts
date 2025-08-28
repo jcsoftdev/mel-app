@@ -10,10 +10,11 @@ export interface SectionDto {
 
 export interface DocumentDto {
   id: string
-  name: string
+  title: string
   sectionId: string
   createdAt: string
   mimeType?: string
+  driveId: string
 }
 
 // The /sections/tree endpoint returns an array of SectionTreeResponseDto
@@ -24,6 +25,7 @@ export interface SectionTreeResponse {
   children?: SectionTreeResponse[]
   documents?: DocumentDto[]
   createdAt: string
+  driveId: string
 }
 
 export interface CreateSectionRequest {

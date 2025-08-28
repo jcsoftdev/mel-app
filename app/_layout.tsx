@@ -44,14 +44,17 @@ export default function RootLayout() {
       inProtectedGroup,
     })
 
-    if (!isAuthenticated && inProtectedGroup) {
-      // Redirect to login if trying to access protected routes while not authenticated
-      console.log('Redirecting to login')
-      router.replace('/(auth)/login')
-    } else if (isAuthenticated && inAuthGroup) {
-      // Redirect to home if trying to access auth routes while authenticated
-      console.log('Redirecting to protected area')
-      router.replace('/(tabs)')
+    // Only perform navigation if not loading
+    if (!isLoading) {
+      if (!isAuthenticated && inProtectedGroup) {
+        // Redirect to login if trying to access protected routes while not authenticated
+        console.log('Redirecting to login')
+        router.replace('/(auth)/login')
+      } else if (isAuthenticated && inAuthGroup) {
+        // Redirect to home if trying to access auth routes while authenticated
+        console.log('Redirecting to protected area')
+        router.replace('/(tabs)')
+      }
     }
   }, [isAuthenticated, segments, loaded, isLoading])
 

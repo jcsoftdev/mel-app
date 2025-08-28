@@ -1,9 +1,10 @@
-import { DirectoryList } from '@/components/DirectoryList'
+import { DirectoryList, SectionListItem } from '@/components/DirectoryList'
 import { ThemedText } from '@/components/ThemedText'
 import { ThemedView } from '@/components/ThemedView'
-import { useRootDirectory } from '@/hooks/useRootDirectory'
+import { useSectionsTree } from '@/hooks/useSectionsTree'
 import { useThemeColor } from '@/hooks/useThemeColor'
-import { GoogleDriveDirectoryDto } from '@/types/googleDrive'
+import { useSectionsStore } from '@/store/sectionsStore'
+import { SectionTreeResponse } from '@/types/sections'
 import { Route } from '@react-navigation/native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -11,11 +12,13 @@ import { ActivityIndicator, StyleSheet } from 'react-native'
 
 export default function HomeScreen() {
   const router = useRouter()
-  const { folderId } = useLocalSearchParams<{
-    folderId: string
+  const { sectionId } = useLocalSearchParams<{
+    sectionId: string
   }>()
-  const { data, loading, error } = useRootDirectory()
-  const [currentFolder, setCurrentFolder] = useState<typeof data | null>(null)
+  const { data, loading, error } = useSectionsTree()
+  const { findSectionById, findSectionPath } = useSectionsStore()
+  const [currentSection, setCurrentSection] =
+    useState<SectionTreeResponse | null>(null)
   const [navigationPath, setNavigationPath] = useState<string[]>([])
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
@@ -23,56 +26,56 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (data) {
-      if (!folderId) {
-        setCurrentFolder(data)
+      if (!sectionId) {
+        // Create a root section with all top-level sections as children
+        const rootSection: SectionTreeResponse = {
+          id: 'root',
+          name: 'Sections',
+          children: data,
+          createdAt: new Date().toISOString(),
+          driveId: 'root',
+        }
+        setCurrentSection(rootSection)
         setNavigationPath([])
       } else {
-        const findFolder = (
-          items: typeof data.children,
-          targetId: string,
-          path: string[] = []
-        ): { folder: typeof data | null; path: string[] } => {
-          if (!items) return { folder: null, path: [] }
-          for (const item of items) {
-            if (item.id === targetId) {
-              return { folder: item, path: [...path, item.id] }
-            }
-            if (item.children) {
-              const found = findFolder(item.children, targetId, [
-                ...path,
-                item.id,
-              ])
-              if (found.folder) return found
-            }
+        const section = findSectionById(sectionId)
+        if (section) {
+          setCurrentSection(section)
+          setNavigationPath(findSectionPath(sectionId))
+        } else {
+          // Fallback to root if section not found
+          const rootSection: SectionTreeResponse = {
+            id: 'root',
+            name: 'Sections',
+            children: data,
+            createdAt: new Date().toISOString(),
+            driveId: 'root',
           }
-          return { folder: null, path: [] }
+          setCurrentSection(rootSection)
+          setNavigationPath([])
         }
-
-        const { folder, path } = findFolder(data.children, folderId)
-        setCurrentFolder(folder || data)
-        setNavigationPath(path)
       }
     }
-  }, [data, folderId])
+  }, [data, sectionId])
 
-  const handleFolderPress = (item: GoogleDriveDirectoryDto) => {
-    if (item.mimeType === 'application/vnd.google-apps.folder') {
+  const handleItemPress = (item: SectionListItem) => {
+    console.log({ item })
+    if (item.type === 'folder') {
       const newPath = [...navigationPath, item.id]
       router.push({
         pathname: '/(tabs)',
         params: {
-          folderId: item.id,
+          sectionId: item.id,
           title: item.name,
           path: JSON.stringify(newPath),
         },
       })
-    } else if (item.mimeType === 'application/pdf') {
+    } else if (item.type === 'document') {
       router.push({
         pathname: '/(tabs)/pdf-viewer',
         params: {
           fileId: item.id,
           title: item.name,
-          folderId: folderId,
           path: JSON.stringify(navigationPath),
         },
       })
@@ -81,14 +84,13 @@ export default function HomeScreen() {
 
   const handleBack = () => {
     if (navigationPath.length > 1) {
-      const parentFolderId = navigationPath[navigationPath.length - 2]
-      const parentFolder = findFolderById(data?.children || [], parentFolderId)
+      const parentSectionId = navigationPath[navigationPath.length - 2]
+      const parentSection = findSectionById(parentSectionId)
       router.push({
         pathname: '/(tabs)',
         params: {
-          folderId: parentFolderId,
-          title: parentFolder?.name,
-          path: JSON.stringify(navigationPath.slice(0, -1)),
+          sectionId: parentSectionId,
+          title: parentSection?.name,
         },
       })
     } else {
@@ -96,16 +98,16 @@ export default function HomeScreen() {
     }
   }
 
-  const findFolderById = (
-    items: GoogleDriveDirectoryDto[],
+  const findSectionByIdLocal = (
+    sections: SectionTreeResponse[],
     targetId: string
-  ): GoogleDriveDirectoryDto | null => {
-    for (const item of items) {
-      if (item.id === targetId) {
-        return item
+  ): SectionTreeResponse | null => {
+    for (const section of sections) {
+      if (section.id === targetId) {
+        return section
       }
-      if (item.children) {
-        const found = findFolderById(item.children, targetId)
+      if (section.children) {
+        const found = findSectionByIdLocal(section.children, targetId)
         if (found) return found
       }
     }
@@ -120,11 +122,11 @@ export default function HomeScreen() {
     )
   }
 
-  if (error) {
+  if (error || !data || !currentSection) {
     return (
       <ThemedView style={[styles.container, { backgroundColor: background }]}>
         <ThemedText style={{ color: textColor }}>
-          Error loading directory: {error}
+          Error loading sections: {error || 'Failed to load sections'}
         </ThemedText>
       </ThemedView>
     )
@@ -133,8 +135,8 @@ export default function HomeScreen() {
   return (
     <ThemedView style={[styles.container, { backgroundColor: background }]}>
       <DirectoryList
-        data={currentFolder?.children || []}
-        onFolderPress={handleFolderPress}
+        data={currentSection}
+        onItemPress={handleItemPress}
         currentPath={navigationPath}
       />
     </ThemedView>

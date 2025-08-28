@@ -1,5 +1,5 @@
-import { SectionDto, SectionTreeResponse } from '@/types/sections'
 import { apiService } from '@/services/api'
+import { SectionTreeResponse } from '@/types/sections'
 import { create } from 'zustand'
 
 interface SectionsState {
@@ -21,7 +21,7 @@ export const useSectionsStore = create<SectionsState>((set, get) => ({
   setData: (data) => set({ data }),
   setLoading: (loading) => set({ loading }),
   setError: (error) => set({ error }),
-  
+
   fetchSectionsTree: async () => {
     try {
       set({ loading: true, error: null })
@@ -39,7 +39,9 @@ export const useSectionsStore = create<SectionsState>((set, get) => ({
     const { data } = get()
     if (!data) return null
 
-    const findInSections = (sections: SectionTreeResponse[]): SectionTreeResponse | null => {
+    const findInSections = (
+      sections: SectionTreeResponse[]
+    ): SectionTreeResponse | null => {
       for (const section of sections) {
         if (section.id === id) {
           return section
@@ -59,7 +61,11 @@ export const useSectionsStore = create<SectionsState>((set, get) => ({
     const { data } = get()
     if (!data) return []
 
-    const findPath = (sections: SectionTreeResponse[], targetId: string, path: string[] = []): string[] => {
+    const findPath = (
+      sections: SectionTreeResponse[],
+      targetId: string,
+      path: string[] = []
+    ): string[] => {
       for (const section of sections) {
         const currentPath = [...path, section.id]
         if (section.id === targetId) {

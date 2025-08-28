@@ -1,4 +1,3 @@
-import { SectionTreeResponse } from '@/types/sections'
 import { useSectionsStore } from '@/store/sectionsStore'
 import { useEffect } from 'react'
 

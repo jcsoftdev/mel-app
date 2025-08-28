@@ -1,5 +1,23 @@
 import environment from '@/components/environment'
-import { SectionDto, SectionTreeResponse, CreateSectionRequest, UpdateSectionRequest, DocumentDto } from '@/types/sections'
+import {
+  AddSectionAccessRequest,
+  CreateRoleDto,
+  CreateUserDto,
+  DocumentPermissionResponseDto,
+  PatchUserRolesDto,
+  RoleDto,
+  SectionPermissionResponseDto,
+  UpdateRoleDto,
+  UpdateUserDto,
+  UserDto,
+} from '@/types/roles'
+import {
+  CreateSectionRequest,
+  DocumentDto,
+  SectionDto,
+  SectionTreeResponse,
+  UpdateSectionRequest,
+} from '@/types/sections'
 
 interface ApiResponse<T = any> {
   data?: T
@@ -53,7 +71,7 @@ class ApiService {
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseUrl}${endpoint}`
-    
+
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...(options.headers as Record<string, string>),
@@ -99,7 +117,9 @@ class ApiService {
     })
   }
 
-  async register(userData: RegisterRequest): Promise<ApiResponse<LoginResponse>> {
+  async register(
+    userData: RegisterRequest
+  ): Promise<ApiResponse<LoginResponse>> {
     return this.request<LoginResponse>('/auth/register', {
       method: 'POST',
       body: JSON.stringify(userData),
@@ -110,31 +130,11 @@ class ApiService {
     return this.request<LoginResponse['user']>('/auth/profile')
   }
 
-  // Google Drive endpoints
-  async getDirectoryTree(folderId: string) {
-    return this.request(`/google-drive/list?folderId=${folderId}`)
-  }
 
-  async getAllFolders() {
-    return this.request('/google-drive/folders')
-  }
-
-  async getAllFiles(folderId: string) {
-    return this.request(`/google-drive/all-files?folderId=${folderId}`)
-  }
 
   // File download
   async downloadFile(fileId: string) {
     return this.request(`/files/${fileId}`)
-  }
-
-  // Users endpoints
-  async getUsers() {
-    return this.request('/users')
-  }
-
-  async getUser(id: string) {
-    return this.request(`/users/${id}`)
   }
 
   // Sections endpoints
@@ -167,7 +167,10 @@ class ApiService {
     return response.data as SectionDto
   }
 
-  async updateSection(id: string, data: UpdateSectionRequest): Promise<SectionDto> {
+  async updateSection(
+    id: string,
+    data: UpdateSectionRequest
+  ): Promise<SectionDto> {
     const response = await this.request(`/sections/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -214,7 +217,152 @@ class ApiService {
       method: 'DELETE',
     })
   }
+
+  // Role management operations
+  async getRoles(): Promise<RoleDto[]> {
+    const response = await this.request('/roles')
+    return response.data as RoleDto[]
+  }
+
+  async getRole(id: string): Promise<RoleDto> {
+    const response = await this.request(`/roles/${id}`)
+    return response.data as RoleDto
+  }
+
+  async createRole(data: CreateRoleDto): Promise<RoleDto> {
+    const response = await this.request('/roles', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+    return response.data as RoleDto
+  }
+
+  async updateRole(id: string, data: UpdateRoleDto): Promise<RoleDto> {
+    const response = await this.request(`/roles/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    })
+    return response.data as RoleDto
+  }
+
+  async deleteRole(id: string): Promise<void> {
+    await this.request(`/roles/${id}`, {
+      method: 'DELETE',
+    })
+  }
+
+  // User management operations
+  async getUsers(): Promise<UserDto[]> {
+    const response = await this.request('/users')
+    return response.data as UserDto[]
+  }
+
+  async getUser(id: string): Promise<UserDto> {
+    const response = await this.request(`/users/${id}`)
+    return response.data as UserDto
+  }
+
+  async createUser(data: CreateUserDto): Promise<UserDto> {
+    const response = await this.request('/users', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+    return response.data as UserDto
+  }
+
+  async updateUser(id: string, data: UpdateUserDto): Promise<UserDto> {
+    const response = await this.request(`/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    })
+    return response.data as UserDto
+  }
+
+  async updateUserRoles(id: string, data: PatchUserRolesDto): Promise<UserDto> {
+    const response = await this.request(`/users/${id}/roles`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    })
+    return response.data as UserDto
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await this.request(`/users/${id}`, {
+      method: 'DELETE',
+    })
+  }
+
+  // Permission management operations
+  async getRoleSectionPermissions(
+    roleId: string
+  ): Promise<SectionPermissionResponseDto[]> {
+    const response = await this.request(`/roles/${roleId}/sections`)
+    return response.data as SectionPermissionResponseDto[]
+  }
+
+  async addRoleSectionAccess(
+    roleId: string,
+    data: AddSectionAccessRequest
+  ): Promise<SectionPermissionResponseDto[]> {
+    const response = await this.request(`/roles/${roleId}/sections`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+    return response.data as SectionPermissionResponseDto[]
+  }
+
+  async addRoleSingleSectionAccess(
+    roleId: string,
+    sectionId: string
+  ): Promise<SectionPermissionResponseDto> {
+    const response = await this.request(
+      `/roles/${roleId}/sections/${sectionId}`,
+      {
+        method: 'POST',
+      }
+    )
+    return response.data as SectionPermissionResponseDto
+  }
+
+  async removeRoleSectionAccess(
+    roleId: string,
+    sectionId: string
+  ): Promise<void> {
+    await this.request(`/roles/${roleId}/sections/${sectionId}`, {
+      method: 'DELETE',
+    })
+  }
+
+  async getRoleDocumentPermissions(
+    roleId: string
+  ): Promise<DocumentPermissionResponseDto[]> {
+    const response = await this.request(`/roles/${roleId}/documents`)
+    return response.data as DocumentPermissionResponseDto[]
+  }
+
+  async addRoleDocumentAccess(
+    roleId: string,
+    documentId: string,
+    level?: string
+  ): Promise<DocumentPermissionResponseDto> {
+    const url = level
+      ? `/roles/${roleId}/documents/${documentId}?level=${level}`
+      : `/roles/${roleId}/documents/${documentId}`
+    const response = await this.request(url, {
+      method: 'POST',
+    })
+    return response.data as DocumentPermissionResponseDto
+  }
+
+  async removeRoleDocumentAccess(
+    roleId: string,
+    documentId: string
+  ): Promise<void> {
+    await this.request(`/roles/${roleId}/documents/${documentId}`, {
+      method: 'DELETE',
+    })
+  }
 }
 
 export const apiService = new ApiService()
-export type { LoginRequest, LoginResponse, RegisterRequest, ApiResponse }
+export type { ApiResponse, LoginRequest, LoginResponse, RegisterRequest }

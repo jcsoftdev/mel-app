@@ -4,12 +4,12 @@ import { Tabs, useRouter } from 'expo-router'
 import React from 'react'
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native'
 
-import { useRootDirectory } from '@/hooks/useRootDirectory'
 import { useThemeColor } from '@/hooks/useThemeColor'
+import { useSectionsStore } from '@/store/sectionsStore'
 
 interface RouteParams {
   title?: string
-  folderId?: string
+  sectionId?: string
   path?: string
   isFullScreen?: string
 }
@@ -30,8 +30,8 @@ const TabBarBackground = ({ backgroundColor }: { backgroundColor: string }) => {
 }
 
 export default function TabLayout() {
-  const { data } = useRootDirectory()
   const router = useRouter()
+  const { findSectionById } = useSectionsStore()
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
   const background = useThemeColor({}, 'background')
@@ -51,12 +51,14 @@ export default function TabLayout() {
 
     const path = route.params?.path ? JSON.parse(route.params.path) : []
     if (path.length > 1) {
-      // If we have a path with more than one item, go to parent folder
-      const parentFolderId = path[path.length - 2]
+      // If we have a path with more than one item, go to parent section
+      const parentSectionId = path[path.length - 2]
+      const parentSection = findSectionById(parentSectionId)
       router.push({
         pathname: '/(tabs)',
         params: {
-          folderId: parentFolderId,
+          sectionId: parentSectionId,
+          title: parentSection?.name,
           path: JSON.stringify(path.slice(0, -1)),
         },
       })
@@ -111,20 +113,28 @@ export default function TabLayout() {
         options={({ route }) => ({
           // @ts-expect-error - params are properly typed at runtime
           title: route.params?.title || 'IMPLEMENTACIÓN ISO 45001',
-          tabBarStyle: {
-            display: 'none',
-          },
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'home' : 'home-outline'}
+              size={28}
+              color={color}
+            />
+          ),
         })}
       />
+
       <Tabs.Screen
-        name="explore"
-        options={({ route }) => ({
-          // @ts-expect-error - params are properly typed at runtime
-          title: route.params?.title || data?.name || 'Explore',
-          tabBarStyle: {
-            display: 'none',
-          },
-        })}
+        name="admin"
+        options={{
+          title: 'Admin',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'settings' : 'settings-outline'}
+              size={28}
+              color={color}
+            />
+          ),
+        }}
       />
       <Tabs.Screen
         name="pdf-viewer"
