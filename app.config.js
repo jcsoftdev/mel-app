@@ -8,21 +8,17 @@ export default {
     "scheme": "myapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "extra": {
-      "API_URL": process.env.API_URL,
-      "eas": {
-        "projectId": "c17e9b79-6edc-4aae-a66f-c3902434bdc9"
-      }
-    },
+
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.jcsoftia.travipur-app"
     },
     "android": {
-      "package": "com.jcsoftia.travipurapp",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "package": "com.jcsoftia.travipur_app"
     },
     "web": {
       "bundler": "metro",
@@ -43,6 +39,12 @@ export default {
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "API_URL": process.env.API_URL,
+      "eas": {
+        "projectId": "c17e9b79-6edc-4aae-a66f-c3902434bdc9"
+      }
     }
   }
 }
