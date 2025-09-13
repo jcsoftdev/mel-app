@@ -1,6 +1,5 @@
 import { ThemedText } from '@/components/ThemedText'
 import { ThemedView } from '@/components/ThemedView'
-import { useColorScheme } from '@/hooks/useColorScheme'
 import { useThemeColor } from '@/hooks/useThemeColor'
 import { DocumentDto, SectionTreeResponse } from '@/types/sections'
 import { Ionicons } from '@expo/vector-icons'
@@ -11,12 +10,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 export interface SectionListItem {
   id: string
   name: string
-  type: 'folder' | 'document'
-  children?: SectionTreeResponse[]
+  type: 'folder' | 'document' | 'form'
+  folders?: SectionTreeResponse[]
   documents?: DocumentDto[]
   sectionId?: string
   createdAt?: string
   driveId?: string
+  formsCount: number
+  forms: {
+    id: string
+    driveId: string
+  }[]
 }
 
 interface DirectoryListProps {
@@ -31,10 +35,10 @@ export function DirectoryList({
   currentPath = [],
 }: DirectoryListProps) {
   const router = useRouter()
-  const colorScheme = useColorScheme()
   const tintColor = useThemeColor({}, 'tint')
   const accentColor = useThemeColor({}, 'accentMain')
   const backgroundColor = useThemeColor({}, 'background')
+  const formColor = useThemeColor({}, 'form')
   const textColor = useThemeColor({}, 'text')
   const insets = useSafeAreaInsets()
 
@@ -42,13 +46,16 @@ export function DirectoryList({
     const items: SectionListItem[] = []
     console.log(data)
     data.children?.forEach((section) => {
+      console.log({ section })
       items.push({
         id: section.id,
         name: section.name,
-        type: 'folder' as const,
-        children: section.children,
+        type: section.formsCount > 0 ? 'form' : 'folder',
+        folders: section.children,
         documents: section.documents,
         createdAt: section.createdAt,
+        formsCount: section.formsCount || 0,
+        forms: section.forms || [],
       })
     })
 
@@ -60,6 +67,8 @@ export function DirectoryList({
         documents: data.documents,
         createdAt: document.createdAt,
         driveId: document.driveId,
+        formsCount: 0,
+        forms: [],
       })
     })
 
@@ -70,6 +79,7 @@ export function DirectoryList({
 
   const handleItemPress = (item: SectionListItem) => {
     if (item.type === 'document') {
+      console.log({ item })
       // Navigate to PDF viewer for documents
       router.push({
         pathname: '/(tabs)/pdf-viewer',
@@ -86,7 +96,9 @@ export function DirectoryList({
   }
 
   const getIcon = (item: SectionListItem) => {
-    if (item.type === 'folder') {
+    if (item.formsCount > 0) {
+      return 'paper-plane'
+    } else if (item.type === 'folder') {
       return 'folder'
     } else if (item.type === 'document') {
       return 'document-text'
@@ -95,10 +107,15 @@ export function DirectoryList({
   }
 
   const renderItem = ({ item }: { item: SectionListItem }) => {
-    const isPdf = item.type === 'document'
-    const itemBackgroundColor = isPdf ? accentColor : tintColor
+    const isDocument = item.type === 'document'
+    const isForm = item.formsCount > 0
+    const itemBackgroundColor = isDocument
+      ? accentColor
+      : isForm
+      ? formColor
+      : tintColor
     const iconName = getIcon(item)
-
+    console.log({ item })
     return (
       <TouchableOpacity
         style={[
@@ -121,7 +138,7 @@ export function DirectoryList({
             style={[
               styles.buttonText,
               { color: '#FFFFFF' },
-              isPdf && styles.pdfText,
+              isDocument && styles.pdfText,
             ]}
             lightColor="#FFFFFF"
             darkColor="#FFFFFF"

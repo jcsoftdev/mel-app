@@ -35,7 +35,10 @@ export default {
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
-      ]
+      ],
+      ["expo-build-properties", { "android": { "extraMavenRepos": ["https://jitpack.io"] } }],
+      "expo-font",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

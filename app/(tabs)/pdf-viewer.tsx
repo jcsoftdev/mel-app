@@ -1,8 +1,7 @@
-import { Route, useFocusEffect } from '@react-navigation/native'
+import { Route } from '@react-navigation/native'
 import { useLocalSearchParams } from 'expo-router'
-import { useCallback, useRef } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native'
-import WebView from 'react-native-webview'
+import Pdf from 'react-native-pdf'
 
 import { ThemedText } from '@/components/ThemedText'
 import { ThemedView } from '@/components/ThemedView'
@@ -16,19 +15,9 @@ export default function PdfViewerScreen() {
   const { pdfUrl, loading, error, retry } = usePdfViewer({
     fileId: fileId as string,
   })
-  const webViewRef = useRef<WebView>(null)
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
   const background = useThemeColor({}, 'background')
-
-  useFocusEffect(
-    useCallback(() => {
-      if (webViewRef.current && pdfUrl) {
-        console.log('Screen focused, reloading WebView')
-        webViewRef.current.reload()
-      }
-    }, [pdfUrl])
-  )
 
   const renderPdfContent = () => {
     if (loading) {
@@ -73,40 +62,20 @@ export default function PdfViewerScreen() {
     }
 
     return (
-      <WebView
-        ref={webViewRef}
-        source={{
-          uri: pdfUrl,
-          headers: {
-            'Cache-Control': 'no-cache',
-            'Content-Type': 'application/pdf',
+      <Pdf
+        source={{ uri: pdfUrl }} // This is a local path in documentDirectory
+        style={[
+          styles.webview,
+          {
+            marginBottom: 0,
           },
-        }}
-        style={[styles.webview, { backgroundColor: background }]}
-        startInLoadingState={true}
-        renderLoading={() => (
-          <ThemedView
-            style={[styles.loadingContainer, { backgroundColor: background }]}
-          >
-            <ActivityIndicator size="large" color={tintColor} />
-          </ThemedView>
-        )}
-        originWhitelist={['*', 'file://*']}
-        scalesPageToFit={true}
-        cacheEnabled={false}
-        domStorageEnabled={false}
-        javaScriptEnabled={true}
-        sharedCookiesEnabled={false}
-        incognito={true}
-        allowFileAccess={true}
-        allowUniversalAccessFromFileURLs={true}
-        mixedContentMode="never"
-        onLoadStart={() => console.log('WebView load start')}
-        onLoadEnd={() => console.log('WebView load end')}
-        onError={(syntheticEvent) => {
-          const { nativeEvent } = syntheticEvent
-          console.warn('WebView error: ', nativeEvent)
-        }}
+        ]}
+        trustAllCerts={false}
+        enablePaging={false}
+        onLoadComplete={(pages) => console.log('PDF pages:', pages)}
+        onError={(e) => console.warn('PDF error', e)}
+        fitPolicy={0}
+        spacing={10}
       />
     )
   }
@@ -150,9 +119,11 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    paddingHorizontal: 0,
   },
   webview: {
     flex: 1,
+    backgroundColor: 'white',
   },
   centerContainer: {
     flex: 1,

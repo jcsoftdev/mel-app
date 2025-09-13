@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native'
 import Modal from 'react-native-modal'
-import { WebView } from 'react-native-webview'
+import Pdf from 'react-native-pdf'
 
 export interface PdfViewerProps {
   fileId: string
@@ -33,7 +33,6 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [webViewLoading, setWebViewLoading] = useState(true)
 
   useEffect(() => {
     const downloadPdf = async () => {
@@ -48,7 +47,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
         }
 
         // If no direct URL provided, download from API
-        const apiUrl = `${environment.apiUrl}/google-drive/download/${fileId}`
+        const apiUrl = `${environment.apiUrl}/files/${fileId}`
         const response = await fetch(apiUrl)
 
         if (!response.ok) {
@@ -109,20 +108,14 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     }
 
     return (
-      <>
-        {webViewLoading && (
-          <View style={styles.webViewLoader}>
-            <ActivityIndicator size="large" color="#D32F2F" />
-          </View>
-        )}
-        <WebView
-          source={{ uri: pdfUrl }}
-          style={styles.webview}
-          onLoadStart={() => setWebViewLoading(true)}
-          onLoadEnd={() => setWebViewLoading(false)}
-          onLoad={() => setWebViewLoading(false)}
-        />
-      </>
+      <Pdf
+        source={{ uri: pdfUrl }}
+        style={styles.webview}
+        trustAllCerts={false}
+        enablePaging={false}
+        onLoadComplete={(pages) => console.log('PDF pages:', pages)}
+        onError={(e) => console.warn('PDF error', e)}
+      />
     )
   }
 
@@ -171,12 +164,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
   },
-  webViewLoader: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-  },
+
   fullScreenButton: {
     width: '100%',
     padding: 10,

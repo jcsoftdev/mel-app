@@ -8,6 +8,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { FormEditor } from '../../components/admin/FormEditor'
+import { FormList } from '../../components/admin/FormList'
 import { PermissionList } from '../../components/admin/PermissionList'
 import { RoleForm } from '../../components/admin/RoleForm'
 import { RoleList } from '../../components/admin/RoleList'
@@ -19,8 +21,10 @@ import { ThemedView } from '../../components/ThemedView'
 import UserRolesModal from '../../components/UserRolesModal'
 import Wrapper from '../../components/Wrapper'
 import { useThemeColor } from '../../hooks/useThemeColor'
+import { apiService } from '../../services/api'
 import { useAuthStore } from '../../store/authStore'
 import { useSectionsStore } from '../../store/sectionsStore'
+import { FormListResponseDto, FormResponseDto } from '../../types/forms'
 import { RoleDto, UserDto } from '../../types/roles'
 
 const { width: screenWidth } = Dimensions.get('window')
@@ -46,6 +50,8 @@ export default function AdminScreen() {
   const [permissionsModalVisible, setPermissionsModalVisible] = useState(false)
   const [selectedRole, setSelectedRole] = useState<RoleDto | null>(null)
   const [selectedUser, setSelectedUser] = useState<UserDto | null>(null)
+  const [showFormEditor, setShowFormEditor] = useState(false)
+  const [selectedForm, setSelectedForm] = useState<FormResponseDto | null>(null)
 
   const router = useRouter()
 
@@ -136,6 +142,16 @@ export default function AdminScreen() {
     setPermissionsModalVisible(true)
   }
 
+  const handleEditForm = async (form: FormListResponseDto) => {
+    try {
+      const response = await apiService.getForm(form.id)
+      setSelectedForm(response.data)
+      setShowFormEditor(true)
+    } catch (error) {
+      console.error('Error fetching form:', error)
+    }
+  }
+
   const closeUserRolesModal = () => {
     setUserRolesModalVisible(false)
     setSelectedUser(null)
@@ -186,7 +202,7 @@ export default function AdminScreen() {
         return (
           <View style={styles.contentSection}>
             <ThemedText style={styles.sectionTitle}>
-              Gestión de Secciones
+              Gestión de Secciones y Formularios
             </ThemedText>
             <TouchableOpacity
               style={[
@@ -208,6 +224,7 @@ export default function AdminScreen() {
                 {syncLoading ? 'Sincronizando...' : 'Sincronizar Secciones'}
               </ThemedText>
             </TouchableOpacity>
+            <FormList onEditForm={handleEditForm} />
           </View>
         )
       default:
@@ -263,6 +280,15 @@ export default function AdminScreen() {
           visible={permissionsModalVisible}
           role={selectedRole}
           onClose={closePermissionsModal}
+        />
+
+        <FormEditor
+          visible={showFormEditor}
+          form={selectedForm}
+          onClose={() => {
+            setShowFormEditor(false)
+            setSelectedForm(null)
+          }}
         />
       </ThemedView>
     </Wrapper>

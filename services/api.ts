@@ -22,7 +22,7 @@ import {
 interface ApiResponse<T = any> {
   data?: T
   error?: string
-  status: number
+  statusCode: number
 }
 
 interface LoginRequest {
@@ -92,19 +92,19 @@ class ApiService {
       if (!response.ok) {
         return {
           error: data.message || 'An error occurred',
-          status: response.status,
+          statusCode: response.status,
         }
       }
 
       return {
         data,
-        status: response.status,
+        statusCode: response.status,
       }
     } catch (error) {
       console.error('API request failed:', error)
       return {
         error: 'Network error. Please check your connection.',
-        status: 0,
+        statusCode: 0,
       }
     }
   }
@@ -298,8 +298,64 @@ class ApiService {
   }
 
   async syncSections(): Promise<ApiResponse<any>> {
-    return this.request('/users/sync', {
+    return this.request('/sync/sections', {
       method: 'POST',
+    })
+  }
+
+  async submitForm(formData: FormData): Promise<ApiResponse<any>> {
+    console.log(formData)
+    return this.request('/form-submissions', {
+      method: 'POST',
+      body: formData,
+    })
+  }
+
+  async getMySubmission(formId: string): Promise<ApiResponse<any>> {
+    return this.request(`/form-submissions/form/${formId}/my`)
+  }
+
+  async updateSubmission(submissionId: string, formData: FormData): Promise<ApiResponse<any>> {
+    return this.request(`/form-submissions/${submissionId}`, {
+      method: 'PUT',
+      body: formData,
+    })
+  }
+
+
+
+  // Forms endpoints
+  async getForms(): Promise<ApiResponse<any>> {
+    return this.request('/forms')
+  }
+
+  async getForm(id: string): Promise<ApiResponse<any>> {
+    return this.request(`/forms/${id}`)
+  }
+
+  async createForm(data: any): Promise<ApiResponse<any>> {
+    return this.request('/forms', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+  }
+
+  async updateForm(id: string, data: any): Promise<ApiResponse<any>> {
+    return this.request(`/forms/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    })
+  }
+
+  async deleteForm(id: string): Promise<ApiResponse<any>> {
+    return this.request(`/forms/${id}`, {
+      method: 'DELETE',
+    })
+  }
+
+  async toggleFormActive(id: string): Promise<ApiResponse<any>> {
+    return this.request(`/forms/${id}/toggle-active`, {
+      method: 'PATCH',
     })
   }
 

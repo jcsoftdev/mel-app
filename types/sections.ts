@@ -26,6 +26,11 @@ export interface SectionTreeResponse {
   documents?: DocumentDto[]
   createdAt: string
   driveId: string
+  formsCount: number
+  forms: {
+    id: string
+    driveId: string
+  }[]
 }
 
 export interface CreateSectionRequest {

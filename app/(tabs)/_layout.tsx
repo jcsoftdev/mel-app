@@ -139,21 +139,31 @@ export default function TabLayout() {
           </TouchableOpacity>
         ),
         tabBarStyle: {
-          backgroundColor: 'transparent',
-          position: 'absolute',
+          backgroundColor:
+            Platform.OS === 'ios' ? 'transparent' : tabBarBackground,
+          // position: Platform.OS === 'ios' ? 'absolute' : undefined,
           borderTopWidth: 0,
-          elevation: 0,
+          elevation: Platform.OS === 'android' ? 0 : undefined,
+          shadowOpacity: Platform.OS === 'ios' ? 0.1 : undefined,
+          shadowRadius: Platform.OS === 'ios' ? 4 : undefined,
+          shadowOffset:
+            Platform.OS === 'ios' ? { width: 0, height: -2 } : undefined,
+          paddingVertical: Platform.OS === 'android' ? 6 : undefined,
+          marginTop: Platform.OS === 'android' ? 0 : undefined,
         },
-        tabBarBackground: () => (
-          <TabBarBackground backgroundColor={tabBarBackground} />
-        ),
+        tabBarActiveTintColor: tintColor,
+        tabBarInactiveTintColor:
+          Platform.OS === 'android' ? '#9CA3AF' : undefined,
+        tabBarBackground:
+          Platform.OS === 'ios'
+            ? () => <TabBarBackground backgroundColor={tabBarBackground} />
+            : undefined,
       })}
     >
       <Tabs.Screen
         name="index"
         options={({ route }) => ({
-          // @ts-expect-error - params are properly typed at runtime
-          title: route.params?.title || 'Inicio',
+          title: (route.params as RouteParams | undefined)?.title || 'Inicio',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'home' : 'home-outline'}
@@ -162,6 +172,19 @@ export default function TabLayout() {
             />
           ),
         })}
+      />
+      <Tabs.Screen
+        name="submissions"
+        options={{
+          title: 'Entregas',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'document-text' : 'document-text-outline'}
+              size={28}
+              color={color}
+            />
+          ),
+        }}
       />
       <Tabs.Screen
         name="admin"
@@ -190,7 +213,8 @@ export default function TabLayout() {
           }
           const isFullScreen = params?.isFullScreen === 'true'
           return {
-            title: params?.title || 'PDF Viewer',
+            title:
+              (params as { title?: string } | undefined)?.title || 'PDF Viewer',
             href: null,
             headerShown: !isFullScreen,
             tabBarItemStyle: { display: 'none' },
@@ -203,6 +227,53 @@ export default function TabLayout() {
                 <Ionicons name="arrow-back" size={24} color={tintColor} />
               </TouchableOpacity>
             ),
+            unmountOnBlur: true,
+          }
+        }}
+      />
+
+      <Tabs.Screen
+        name="forms"
+        options={({ route }) => {
+          const params = route.params as {
+            title?: string
+            formId?: string
+          }
+          return {
+            title:
+              (params as { title?: string } | undefined)?.title || 'Formulario',
+            href: null,
+            headerShown: true,
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+            headerLeft: () => (
+              <TouchableOpacity
+                onPress={() => handleBack(route)}
+                style={{ marginLeft: Platform.OS === 'ios' ? 8 : 16 }}
+              >
+                <Ionicons name="arrow-back" size={24} color={tintColor} />
+              </TouchableOpacity>
+            ),
+            unmountOnBlur: true,
+          }
+        }}
+      />
+
+      <Tabs.Screen
+        name="google-forms"
+        options={({ route }) => {
+          const params = route.params as {
+            title?: string
+            formUrl?: string
+          }
+          return {
+            title:
+              (params as { title?: string } | undefined)?.title ||
+              'Google Forms',
+            href: null,
+            headerShown: false,
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
             unmountOnBlur: true,
           }
         }}

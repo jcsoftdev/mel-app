@@ -30,8 +30,8 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
   const backgroundColor = useThemeColor({}, 'background')
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
-  const inputBackgroundColor = useThemeColor({}, 'icon')
-  const borderColor = useThemeColor({}, 'icon')
+  const inputBackgroundColor = useThemeColor({}, 'card')
+  const borderColor = useThemeColor({}, 'border')
   const accentColor = useThemeColor({}, 'accentMain')
 
   const isEditing = !!role
@@ -139,8 +139,6 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
             />
           </View>
 
-
-
           <View style={styles.actions}>
             <TouchableOpacity
               style={[
@@ -151,7 +149,11 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
               onPress={handleClose}
               disabled={isSubmitting}
             >
-              <ThemedText style={[styles.cancelButtonText, { color: textColor }]}>Cancelar</ThemedText>
+              <ThemedText
+                style={[styles.cancelButtonText, { color: textColor }]}
+              >
+                Cancelar
+              </ThemedText>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -165,11 +167,15 @@ export function RoleForm({ visible, role, onClose, onSuccess }: RoleFormProps) {
               disabled={isSubmitting || !name.trim()}
             >
               {isSubmitting ? (
-                <ThemedText style={[styles.submitButtonText, { color: textColor }]}>
+                <ThemedText
+                  style={[styles.submitButtonText, { color: textColor }]}
+                >
                   Guardando...
                 </ThemedText>
               ) : (
-                <ThemedText style={[styles.submitButtonText, { color: textColor }]}>
+                <ThemedText
+                  style={[styles.submitButtonText, { color: textColor }]}
+                >
                   {isEditing ? 'Actualizar Rol' : 'Crear Rol'}
                 </ThemedText>
               )}

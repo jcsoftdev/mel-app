@@ -34,6 +34,8 @@ export default function HomeScreen() {
           children: data,
           createdAt: new Date().toISOString(),
           driveId: 'root',
+          formsCount: 0,
+          forms: [],
         }
         setCurrentSection(rootSection)
         setNavigationPath([])
@@ -50,6 +52,8 @@ export default function HomeScreen() {
             children: data,
             createdAt: new Date().toISOString(),
             driveId: 'root',
+            formsCount: 0,
+            forms: [],
           }
           setCurrentSection(rootSection)
           setNavigationPath([])
@@ -77,6 +81,14 @@ export default function HomeScreen() {
           fileId: item.id,
           title: item.name,
           path: JSON.stringify(navigationPath),
+        },
+      })
+    } else if (item.type === 'form') {
+      router.push({
+        pathname: '/(tabs)/forms',
+        params: {
+          formId: item.forms[0].id,
+          title: item.name,
         },
       })
     }

@@ -35,7 +35,7 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
   const backgroundColor = useThemeColor({}, 'background')
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
-  const inputBackgroundColor = useThemeColor({}, 'icon')
+  const inputBackgroundColor = useThemeColor({}, 'card')
   const primaryColor = useThemeColor({}, 'primaryMain')
   const borderColor = useThemeColor({}, 'border')
   const cardColor = useThemeColor({}, 'card')
@@ -292,18 +292,20 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
 
           <View style={styles.actions}>
             <TouchableOpacity
-                style={[
-                  styles.button,
-                  styles.cancelButton,
-                  { backgroundColor: accentColor },
-                ]}
-                onPress={handleClose}
-                disabled={isSubmitting}
+              style={[
+                styles.button,
+                styles.cancelButton,
+                { backgroundColor: accentColor },
+              ]}
+              onPress={handleClose}
+              disabled={isSubmitting}
+            >
+              <ThemedText
+                style={[styles.cancelButtonText, { color: textColor }]}
               >
-                <ThemedText style={[styles.cancelButtonText, { color: textColor }]}>
-                  Cancelar
-                </ThemedText>
-              </TouchableOpacity>
+                Cancelar
+              </ThemedText>
+            </TouchableOpacity>
 
             <TouchableOpacity
               style={[
@@ -321,14 +323,18 @@ export function UserForm({ visible, user, onClose, onSuccess }: UserFormProps) {
               }
             >
               {isSubmitting ? (
-                  <ThemedText style={[styles.submitButtonText, { color: textColor }]}>
-                    Guardando...
-                  </ThemedText>
-                ) : (
-                  <ThemedText style={[styles.submitButtonText, { color: textColor }]}>
-                    {isEditing ? 'Actualizar Usuario' : 'Crear Usuario'}
-                  </ThemedText>
-                )}
+                <ThemedText
+                  style={[styles.submitButtonText, { color: textColor }]}
+                >
+                  Guardando...
+                </ThemedText>
+              ) : (
+                <ThemedText
+                  style={[styles.submitButtonText, { color: textColor }]}
+                >
+                  {isEditing ? 'Actualizar Usuario' : 'Crear Usuario'}
+                </ThemedText>
+              )}
             </TouchableOpacity>
           </View>
         </ScrollView>

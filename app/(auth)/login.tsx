@@ -1,13 +1,19 @@
-import ThemedInput from '@/components/ThemedInput'
 import { ThemedText } from '@/components/ThemedText'
-import { ThemedView } from '@/components/ThemedView'
 import { useThemeColor } from '@/hooks/useThemeColor'
 import { useAuthStore } from '@/store/authStore'
-import { useRouter } from 'expo-router'
-import React, { useEffect, useState } from 'react'
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View, TextInput } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
+import { useRouter } from 'expo-router'
+import React, { useEffect, useState } from 'react'
+import {
+  ActivityIndicator,
+  Image,
+  Platform,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('')
@@ -24,13 +30,12 @@ export default function LoginScreen() {
     initializeAuth,
     isAuthenticated,
   } = useAuthStore()
-  
+
   const primaryColor = useThemeColor({}, 'primaryMain')
   const primaryDark = useThemeColor({}, 'primaryDark')
   const primaryLight = useThemeColor({}, 'primaryLight')
   const accentColor = useThemeColor({}, 'accentMain')
   const errorColor = useThemeColor({}, 'error')
-  const backgroundColor = useThemeColor({}, 'background')
 
   useEffect(() => {
     initializeAuth()
@@ -104,7 +109,7 @@ export default function LoginScreen() {
     return (
       <LinearGradient
         colors={[primaryColor, primaryDark, primaryDark]}
-        style={styles.container}
+        style={styles.loadingContainer}
       >
         <ActivityIndicator size="large" color="#FFFFFF" />
         <ThemedText style={styles.loadingText}>
@@ -120,86 +125,164 @@ export default function LoginScreen() {
 
   return (
     <LinearGradient
-      colors={[primaryColor, primaryDark, primaryDark]}
-      style={styles.container}
+      colors={[primaryDark, primaryColor]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.screen}
     >
-      <View style={styles.headerContainer}>
-        <View style={styles.userIconContainer}>
-          <Ionicons name="person" size={60} color="#FFFFFF" />
-        </View>
-        
-        <View style={[styles.logoContainer, { backgroundColor: backgroundColor }]}>
-          <ThemedText style={[styles.appName, { color: primaryColor }]}>TRAVIPUR</ThemedText>
-        </View>
-      </View>
-
-      <View style={styles.formContainer}>
-        {error ? (
-          <View style={[styles.errorContainer, { backgroundColor: `${errorColor}E6` }]}>
-            <ThemedText style={styles.errorText}>{error}</ThemedText>
-          </View>
-        ) : null}
-
-        <View style={styles.inputContainer}>
-          <Ionicons name="mail" size={20} color={accentColor} style={styles.inputIcon} />
-          <TextInput
-            placeholder="Email"
-            placeholderTextColor="#CCCCCC"
-            value={email}
-            onChangeText={(text) => {
-              setEmail(text)
-              if (emailError) setEmailError('')
-            }}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            style={styles.input}
-          />
-        </View>
-        {emailError ? (
-          <ThemedText style={[styles.fieldErrorText, { color: primaryLight }]}>{emailError}</ThemedText>
-        ) : null}
-
-        <View style={styles.inputContainer}>
-          <Ionicons name="lock-closed" size={20} color={accentColor} style={styles.inputIcon} />
-          <TextInput
-            placeholder="Password"
-            placeholderTextColor="#CCCCCC"
-            value={password}
-            onChangeText={(text) => {
-              setPassword(text)
-              if (passwordError) setPasswordError('')
-            }}
-            secureTextEntry={!showPassword}
-            style={styles.input}
-          />
-          <TouchableOpacity
-            onPress={() => setShowPassword(!showPassword)}
-            style={styles.eyeIcon}
+      <View
+        style={[
+          styles.phoneCard,
+          Platform.select({
+            android: { elevation: 10 },
+            ios: {
+              shadowColor: '#000',
+              shadowOpacity: 0.12,
+              shadowRadius: 16,
+              shadowOffset: { width: 0, height: 10 },
+            },
+          }),
+        ]}
+      >
+        <LinearGradient
+          colors={[primaryLight, primaryColor, primaryDark]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
+        >
+          <View
+            style={[
+              styles.logoBadge,
+              Platform.select({
+                android: { elevation: 6 },
+                ios: {
+                  shadowColor: '#000',
+                  shadowOpacity: 0.15,
+                  shadowRadius: 10,
+                  shadowOffset: { width: 0, height: 6 },
+                },
+              }),
+            ]}
           >
+            <Image
+              source={require('@/assets/images/icon.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
+          </View>
+          <ThemedText style={[styles.brandText, { color: '#FFFFFFCC' }]}>
+            TRAVIPUR
+          </ThemedText>
+        </LinearGradient>
+
+        <View
+          style={[
+            styles.formFloatCard,
+            Platform.select({
+              android: { elevation: 6 },
+              ios: {
+                shadowColor: '#000',
+                shadowOpacity: 0.08,
+                shadowRadius: 12,
+                shadowOffset: { width: 0, height: 6 },
+              },
+            }),
+          ]}
+        >
+          {error ? (
+            <View
+              style={[
+                styles.errorContainer,
+                { backgroundColor: `${errorColor}E6` },
+              ]}
+            >
+              <ThemedText style={styles.errorText}>{error}</ThemedText>
+            </View>
+          ) : null}
+
+          <View style={styles.inputRow}>
             <Ionicons
-              name={showPassword ? "eye" : "eye-off"}
+              name="mail"
               size={20}
               color={accentColor}
+              style={styles.inputIcon}
             />
-          </TouchableOpacity>
+            <TextInput
+              placeholder="Email"
+              placeholderTextColor="#9AA0A6"
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text)
+                if (emailError) setEmailError('')
+              }}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              style={styles.input}
+            />
+          </View>
+          {emailError ? (
+            <ThemedText
+              style={[styles.fieldErrorText, { color: primaryColor }]}
+            >
+              {emailError}
+            </ThemedText>
+          ) : null}
+
+          <View style={styles.inputRow}>
+            <Ionicons
+              name="lock-closed"
+              size={20}
+              color={accentColor}
+              style={styles.inputIcon}
+            />
+            <TextInput
+              placeholder="Password"
+              placeholderTextColor="#9AA0A6"
+              value={password}
+              onChangeText={(text) => {
+                setPassword(text)
+                if (passwordError) setPasswordError('')
+              }}
+              secureTextEntry={!showPassword}
+              style={styles.input}
+            />
+            <TouchableOpacity
+              onPress={() => setShowPassword(!showPassword)}
+              style={styles.eyeIcon}
+            >
+              <Ionicons
+                name={showPassword ? 'eye' : 'eye-off'}
+                size={20}
+                color={accentColor}
+              />
+            </TouchableOpacity>
+          </View>
+          {passwordError ? (
+            <ThemedText
+              style={[styles.fieldErrorText, { color: primaryColor }]}
+            >
+              {passwordError}
+            </ThemedText>
+          ) : null}
         </View>
-        {passwordError ? (
-          <ThemedText style={[styles.fieldErrorText, { color: primaryLight }]}>{passwordError}</ThemedText>
-        ) : null}
 
         <TouchableOpacity
-          style={[
-            styles.button,
-            { backgroundColor: primaryColor, opacity: isLoading ? 0.7 : 1 },
-          ]}
           onPress={handleLogin}
           disabled={isLoading}
+          style={{ width: '100%', paddingHorizontal: 26 }}
         >
-          {isLoading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <ThemedText style={styles.buttonText}>Login</ThemedText>
-          )}
+          <LinearGradient
+            colors={[primaryLight, primaryColor]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[styles.loginButton, { opacity: isLoading ? 0.8 : 1 }]}
+          >
+            {isLoading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <ThemedText style={styles.buttonText}>LOGIN</ThemedText>
+            )}
+          </LinearGradient>
         </TouchableOpacity>
       </View>
     </LinearGradient>
@@ -207,100 +290,104 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
-  headerContainer: {
-    alignItems: 'center',
-    marginBottom: 60,
-  },
-  userIconContainer: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  loadingContainer: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 30,
-    borderWidth: 3,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    padding: 20,
   },
-  logoContainer: {
-    paddingHorizontal: 30,
-    paddingVertical: 12,
-    borderRadius: 8,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 4.65,
-    elevation: 8,
+  phoneCard: {
+    width: '92%',
+    maxWidth: 400,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 28,
+    overflow: 'hidden',
+    paddingBottom: 24,
   },
-  appName: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    letterSpacing: 2,
-  },
-  formContainer: {
-    width: '100%',
-    maxWidth: 350,
+  hero: {
+    height: 220,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  inputContainer: {
+  logoBadge: {
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+    borderWidth: 4,
+    borderColor: 'rgba(255,255,255,0.85)',
+  },
+  logoImage: {
+    width: 72,
+    height: 72,
+  },
+  brandText: {
+    fontSize: 14,
+    letterSpacing: 1.5,
+  },
+  formFloatCard: {
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderRadius: 18,
+    marginTop: -28,
+  },
+  inputRow: {
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-    borderRadius: 25,
-    marginBottom: 20,
-    paddingHorizontal: 20,
-    paddingVertical: 15,
+    backgroundColor: '#F4F6F8',
+    borderRadius: 14,
+    marginBottom: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     position: 'relative',
+    borderWidth: 1,
+    borderColor: '#E7EAEE',
   },
   inputIcon: {
-    marginRight: 15,
+    marginRight: 12,
   },
   input: {
     flex: 1,
-    color: '#FFFFFF',
+    color: '#1F2937',
     fontSize: 16,
     paddingRight: 40,
+    fontWeight: '500',
   },
   eyeIcon: {
     position: 'absolute',
-    right: 20,
-    padding: 5,
+    right: 12,
+    padding: 4,
   },
-  button: {
+  loginButton: {
     width: '100%',
-    paddingVertical: 18,
-    borderRadius: 25,
+    paddingVertical: 16,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 20,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 4.65,
-    elevation: 8,
+    marginTop: 22,
   },
   buttonText: {
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   errorContainer: {
     padding: 12,
-    borderRadius: 8,
-    marginBottom: 20,
+    borderRadius: 10,
+    marginBottom: 12,
     width: '100%',
   },
   errorText: {
@@ -310,13 +397,27 @@ const styles = StyleSheet.create({
   },
   fieldErrorText: {
     fontSize: 12,
-    marginTop: -15,
-    marginBottom: 10,
+    marginTop: -6,
+    marginBottom: 8,
     alignSelf: 'flex-start',
   },
   loadingText: {
     color: '#FFFFFF',
     marginTop: 16,
     fontSize: 16,
+  },
+  linksRow: {
+    width: '100%',
+    paddingHorizontal: 28,
+    marginTop: 12,
+    marginBottom: 18,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  linkText: {
+    fontSize: 12,
+  },
+  linkTextRight: {
+    fontSize: 12,
   },
 })

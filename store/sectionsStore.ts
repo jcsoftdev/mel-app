@@ -46,12 +46,19 @@ export const useSectionsStore = create<SectionsState>((set, get) => ({
     try {
       set({ syncLoading: true })
       const response = await apiService.syncSections()
-      if (response.status >= 200 && response.status < 300 && !response.error) {
+      if (
+        response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        !response.error
+      ) {
         await get().fetchSectionsTree()
         set({ syncLoading: false })
         return true
       }
-      console.error('Sync failed:', response.error || `HTTP ${response.status}`)
+      console.error(
+        'Sync failed:',
+        response.error || `HTTP ${response.statusCode}`
+      )
       set({ syncLoading: false })
       return false
     } catch (error) {
