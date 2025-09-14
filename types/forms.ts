@@ -39,6 +39,8 @@ export interface FormResponseDto {
   createdAt: string
   updatedAt: string
   fields: FormFieldResponseDto[]
+  files: FileMetadataResponseDto[]
+  submissions?: FormSubmissionResponseDto[]
 }
 
 export interface FormListResponseDto {
@@ -69,19 +71,32 @@ export interface FormSubmissionFieldResponseDto {
 
 export interface FileMetadataResponseDto {
   id: string
+  submissionId: string
   fieldId: string
+  originalName: string
   fileName: string
-  fileSize: number
   mimeType: string
-  driveFileId: string
+  size: number
+  driveId: string
+  driveUrl: string
   uploadedAt: string
-  base64Content?: string
+  base64?: string
 }
 
 export interface FormSubmissionResponseDto {
   id: string
   formId: string
+  userId: string
   submittedAt: string
+  ipAddress?: string
+  userAgent?: string
+  user?: {
+    id: string
+    name: string
+    email: string
+    password?: string
+    createdAt: string
+  }
   fields: FormSubmissionFieldResponseDto[]
   files: FileMetadataResponseDto[]
 }

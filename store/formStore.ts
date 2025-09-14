@@ -21,6 +21,7 @@ export interface FormState {
   errors: Record<string, string>
   validationErrors: Record<string, string>
   existingSubmission: any | null
+  originalFormData: FormFieldValue[] | null
   isEditMode: boolean
 
   // Actions
@@ -33,8 +34,10 @@ export interface FormState {
   validateForm: () => boolean
   resetForm: () => void
   submitForm: () => Promise<boolean>
+  setEditMode: (isEditMode: boolean) => void
   fetchExistingSubmission: (formId: string) => Promise<void>
   populateFormWithSubmission: (submission: any) => void
+  cancelEdit: () => void
 }
 
 export const useFormStore = create<FormState>((set, get) => ({
@@ -44,7 +47,44 @@ export const useFormStore = create<FormState>((set, get) => ({
   errors: {},
   validationErrors: {},
   existingSubmission: null,
+  originalFormData: null,
   isEditMode: false,
+
+  setEditMode: (newEditMode: boolean) => {
+    const state = get()
+    if (
+      newEditMode &&
+      !state.isEditMode &&
+      state.existingSubmission &&
+      !state.originalFormData
+    ) {
+      set({
+        originalFormData: [...state.formData],
+        isEditMode: newEditMode,
+      })
+    } else {
+      set({ isEditMode: newEditMode })
+    }
+  },
+
+  cancelEdit: () => {
+    const state = get()
+    if (state.originalFormData) {
+      set({
+        formData: [...state.originalFormData],
+        validationErrors: {},
+        errors: {},
+        isEditMode: false,
+        originalFormData: null,
+      })
+    } else {
+      set({
+        isEditMode: false,
+        validationErrors: {},
+        errors: {},
+      })
+    }
+  },
 
   setCurrentForm: (form) => {
     set({
@@ -98,7 +138,7 @@ export const useFormStore = create<FormState>((set, get) => ({
   clearErrors: () => set({ errors: {}, validationErrors: {} }),
 
   validateForm: () => {
-    const { currentForm, formData } = get()
+    const { currentForm, formData, existingSubmission, isEditMode } = get()
     if (!currentForm) return false
 
     const errors: Record<string, string> = {}
@@ -107,8 +147,13 @@ export const useFormStore = create<FormState>((set, get) => ({
       const fieldData = formData.find((f) => f.fieldId === field.id)
 
       if (field.isRequired) {
+        const hasExistingFile =
+          isEditMode &&
+          !!existingSubmission?.files?.find(
+            (sf: any) => sf.fieldId === field.id
+          )
         if (field.fieldType === 'INPUT_FILE') {
-          if (!fieldData?.file) {
+          if (!fieldData?.file && !hasExistingFile) {
             errors[field.id] = `${field.label} es requerido`
           }
         } else {
@@ -193,7 +238,13 @@ export const useFormStore = create<FormState>((set, get) => ({
   },
 
   submitForm: async () => {
-    const { currentForm, formData, validateForm, isEditMode, existingSubmission } = get()
+    const {
+      currentForm,
+      formData,
+      validateForm,
+      isEditMode,
+      existingSubmission,
+    } = get()
     if (!currentForm || !validateForm()) {
       return false
     }
@@ -224,7 +275,10 @@ export const useFormStore = create<FormState>((set, get) => ({
       let response
       if (isEditMode && existingSubmission) {
         // Update existing submission
-        response = await apiService.updateSubmission(existingSubmission.id, formDataToSubmit)
+        response = await apiService.updateSubmission(
+          existingSubmission.id,
+          formDataToSubmit
+        )
       } else {
         // Create new submission
         response = await apiService.submitForm(formDataToSubmit)
@@ -233,7 +287,11 @@ export const useFormStore = create<FormState>((set, get) => ({
       if (response.statusCode !== 200 && response.statusCode !== 201) {
         set({
           errors: {
-            general: response.error || (isEditMode ? 'Error al actualizar el formulario' : 'Error al enviar el formulario'),
+            general:
+              response.error ||
+              (isEditMode
+                ? 'Error al actualizar el formulario'
+                : 'Error al enviar el formulario'),
           },
           isSubmitting: false,
         })
@@ -256,7 +314,7 @@ export const useFormStore = create<FormState>((set, get) => ({
     try {
       const response = await apiService.getMySubmission(formId)
       if (response.data) {
-        set({ existingSubmission: response.data, isEditMode: true })
+        set({ existingSubmission: response.data, isEditMode: false })
         get().populateFormWithSubmission(response.data)
       } else {
         set({ existingSubmission: null, isEditMode: false })

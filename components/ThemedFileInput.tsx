@@ -1,8 +1,8 @@
 import { useThemeColor } from '@/hooks/useThemeColor'
 import { Ionicons } from '@expo/vector-icons'
-import * as DocumentPicker from 'expo-document-picker'
+import * as ImagePicker from 'expo-image-picker'
 import React from 'react'
-import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { Alert, Image, StyleSheet, TouchableOpacity, View } from 'react-native'
 import { ThemedText } from './ThemedText'
 
 interface ThemedFileInputProps {
@@ -12,15 +12,21 @@ interface ThemedFileInputProps {
   error?: string
   disabled?: boolean
   fieldId?: string
+  isEditMode?: boolean
+  existingFileId?: string
+  existingFileBase64?: string
 }
 
 export default function ThemedFileInput({
   value,
   onFileChange,
-  placeholder = 'Seleccionar archivo',
+  placeholder = 'Seleccionar foto',
   error,
   disabled = false,
   fieldId,
+  isEditMode = false,
+  existingFileId,
+  existingFileBase64,
 }: ThemedFileInputProps) {
   const backgroundColor = useThemeColor({}, 'background')
   const textColor = useThemeColor({}, 'text')
@@ -28,41 +34,96 @@ export default function ThemedFileInput({
   const errorColor = useThemeColor({}, 'error')
   const tintColor = useThemeColor({}, 'tint')
 
-  const handleFileSelect = async () => {
+  const showImagePicker = () => {
     if (disabled) return
 
+    Alert.alert('Seleccionar Foto', 'Elige una opción', [
+      {
+        text: 'Cámara',
+        onPress: () => openCamera(),
+      },
+      {
+        text: 'Galería',
+        onPress: () => openGallery(),
+      },
+      {
+        text: 'Cancelar',
+        style: 'cancel',
+      },
+    ])
+  }
+
+  const openCamera = async () => {
     try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: '*/*',
-        copyToCacheDirectory: true,
+      const permissionResult = await ImagePicker.requestCameraPermissionsAsync()
+
+      if (permissionResult.granted === false) {
+        Alert.alert('Error', 'Se requiere permiso para acceder a la cámara')
+        return
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
       })
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const file = result.assets[0]
-
-        // Validate file size (10MB limit)
-        const maxSize = 10 * 1024 * 1024
-        if (file.size && file.size > maxSize) {
-          Alert.alert('Error', 'El archivo es demasiado grande. Máximo 10MB.')
-          return
-        }
-
-        file.name = fieldId ?? ''
-        // Create a File-like object
-        const fileObject = {
-          id: fieldId,
-          name: file.name,
-          size: file.size,
-          type: file.mimeType || 'application/octet-stream',
-          uri: file.uri,
-        }
-
-        onFileChange(fileObject)
+        handleImageResult(result.assets[0])
       }
     } catch (error) {
-      console.error('Error selecting file:', error)
-      Alert.alert('Error', 'No se pudo seleccionar el archivo')
+      console.error('Error opening camera:', error)
+      Alert.alert('Error', 'No se pudo abrir la cámara')
     }
+  }
+
+  const openGallery = async () => {
+    try {
+      const permissionResult =
+        await ImagePicker.requestMediaLibraryPermissionsAsync()
+
+      if (permissionResult.granted === false) {
+        Alert.alert('Error', 'Se requiere permiso para acceder a la galería')
+        return
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      })
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        handleImageResult(result.assets[0])
+      }
+    } catch (error) {
+      console.error('Error opening gallery:', error)
+      Alert.alert('Error', 'No se pudo abrir la galería')
+    }
+  }
+
+  const handleImageResult = (asset: any) => {
+    // Validate file size (5MB limit for images)
+    const maxSize = 5 * 1024 * 1024
+    if (asset.fileSize && asset.fileSize > maxSize) {
+      Alert.alert('Error', 'La imagen es demasiado grande. Máximo 5MB.')
+      return
+    }
+
+    // Create a File-like object
+    const fileObject = {
+      id: fieldId,
+      name: `photo_${fieldId}_${Date.now()}.jpg`,
+      size: asset.fileSize,
+      type: 'image/jpeg',
+      uri: asset.uri,
+      width: asset.width,
+      height: asset.height,
+    }
+
+    onFileChange(fileObject)
   }
 
   const handleRemoveFile = () => {
@@ -70,29 +131,27 @@ export default function ThemedFileInput({
     onFileChange(null)
   }
 
-  const getFileIcon = (fileName: string) => {
-    const extension = fileName.split('.').pop()?.toLowerCase()
-    switch (extension) {
-      case 'pdf':
-        return 'document-text'
-      case 'doc':
-      case 'docx':
-        return 'document'
-      case 'jpg':
-      case 'jpeg':
-      case 'png':
-      case 'gif':
-        return 'image'
-      case 'mp4':
-      case 'mov':
-      case 'avi':
-        return 'videocam'
-      case 'mp3':
-      case 'wav':
-        return 'musical-notes'
-      default:
-        return 'document-attach'
+  const getImagePreviewUri = () => {
+    if (value?.uri) {
+      return value.uri
     }
+
+    if (existingFileBase64) {
+      // Return base64 image URL from backend
+      // Check if it already has data URI prefix, if not add it
+      if (existingFileBase64.startsWith('data:')) {
+        return existingFileBase64
+      } else {
+        return `data:image/jpeg;base64,${existingFileBase64}`
+      }
+    }
+
+    return null
+  }
+
+  const isImageFile = (fileName: string) => {
+    const extension = fileName.split('.').pop()?.toLowerCase()
+    return ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension || '')
   }
 
   return (
@@ -107,26 +166,34 @@ export default function ThemedFileInput({
             opacity: disabled ? 0.6 : 1,
           },
         ]}
-        onPress={handleFileSelect}
+        onPress={showImagePicker}
         disabled={disabled}
       >
         <View style={styles.fileContent}>
-          {value ? (
+          {value || existingFileId ? (
             <>
-              <Ionicons
-                name={getFileIcon(value.name)}
-                size={20}
-                color={tintColor}
-                style={styles.fileIcon}
-              />
+              {getImagePreviewUri() ? (
+                <Image
+                  source={{ uri: getImagePreviewUri() }}
+                  style={styles.imagePreview}
+                  resizeMode="cover"
+                />
+              ) : (
+                <Ionicons
+                  name="image"
+                  size={20}
+                  color={tintColor}
+                  style={styles.fileIcon}
+                />
+              )}
               <View style={styles.fileInfo}>
                 <ThemedText
                   style={[styles.fileName, { color: textColor }]}
                   numberOfLines={1}
                 >
-                  {value.name}
+                  {value?.name || 'Foto existente'}
                 </ThemedText>
-                {value.size && (
+                {value?.size && (
                   <ThemedText
                     style={[styles.fileSize, { color: textColor + '80' }]}
                   >
@@ -134,18 +201,19 @@ export default function ThemedFileInput({
                   </ThemedText>
                 )}
               </View>
-              <TouchableOpacity
-                style={styles.removeButton}
-                onPress={handleRemoveFile}
-                disabled={disabled}
-              >
-                <Ionicons name="close-circle" size={20} color={errorColor} />
-              </TouchableOpacity>
+              {!disabled && (
+                <TouchableOpacity
+                  style={styles.removeButton}
+                  onPress={handleRemoveFile}
+                >
+                  <Ionicons name="close-circle" size={20} color={errorColor} />
+                </TouchableOpacity>
+              )}
             </>
           ) : (
             <>
               <Ionicons
-                name="cloud-upload-outline"
+                name="camera-outline"
                 size={20}
                 color={textColor + '80'}
                 style={styles.uploadIcon}
@@ -209,5 +277,11 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 12,
     marginTop: 4,
+  },
+  imagePreview: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    marginRight: 8,
   },
 })

@@ -315,14 +315,15 @@ class ApiService {
     return this.request(`/form-submissions/form/${formId}/my`)
   }
 
-  async updateSubmission(submissionId: string, formData: FormData): Promise<ApiResponse<any>> {
+  async updateSubmission(
+    submissionId: string,
+    formData: FormData
+  ): Promise<ApiResponse<any>> {
     return this.request(`/form-submissions/${submissionId}`, {
       method: 'PUT',
       body: formData,
     })
   }
-
-
 
   // Forms endpoints
   async getForms(): Promise<ApiResponse<any>> {
@@ -356,6 +357,16 @@ class ApiService {
   async toggleFormActive(id: string): Promise<ApiResponse<any>> {
     return this.request(`/forms/${id}/toggle-active`, {
       method: 'PATCH',
+    })
+  }
+
+  async getFormSubmissions(formId: string): Promise<ApiResponse<any[]>> {
+    return this.request(`/forms/${formId}/submissions`)
+  }
+
+  async downloadFormSubmissionsCsv(formId: string): Promise<ApiResponse<any>> {
+    return this.request(`/forms/${formId}/submissions/csv`, {
+      method: 'GET',
     })
   }
 

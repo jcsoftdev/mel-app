@@ -16,9 +16,16 @@ import { ThemedView } from '../ThemedView'
 interface FormListProps {
   onFormSelect?: (form: FormListResponseDto) => void
   onEditForm?: (form: FormListResponseDto) => void
+  onViewSubmissions?: (form: FormListResponseDto) => void
+  onDownloadCsv?: (form: FormListResponseDto) => void
 }
 
-export function FormList({ onFormSelect, onEditForm }: FormListProps) {
+export function FormList({
+  onFormSelect,
+  onEditForm,
+  onViewSubmissions,
+  onDownloadCsv,
+}: FormListProps) {
   const {
     forms,
     formsLoading,
@@ -72,7 +79,7 @@ export function FormList({ onFormSelect, onEditForm }: FormListProps) {
     <ThemedView style={[styles.formItem, { borderColor }]}>
       <TouchableOpacity
         style={styles.formContent}
-        onPress={() => onFormSelect?.(item)}
+        onPress={() => onViewSubmissions?.(item)}
       >
         <View style={styles.formInfo}>
           <View style={styles.formHeader}>
@@ -103,6 +110,13 @@ export function FormList({ onFormSelect, onEditForm }: FormListProps) {
       </TouchableOpacity>
 
       <View style={styles.formActions}>
+        <TouchableOpacity
+          style={[styles.actionButton, { backgroundColor: tintColor }]}
+          onPress={() => onDownloadCsv?.(item)}
+        >
+          <Ionicons name="download" size={16} color={backgroundColor} />
+        </TouchableOpacity>
+
         <TouchableOpacity
           style={[styles.actionButton, { backgroundColor: primaryColor }]}
           onPress={() => onEditForm?.(item)}

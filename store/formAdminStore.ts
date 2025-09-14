@@ -7,6 +7,8 @@ export interface FormAdminState {
   formsLoading: boolean
   formsError: string | null
   selectedForm: FormResponseDto | null
+  formSubmissions: any[]
+  formSubmissionsLoading: boolean
 
   fetchForms: () => Promise<void>
   createForm: (data: any) => Promise<void>
@@ -14,6 +16,8 @@ export interface FormAdminState {
   deleteForm: (id: string) => Promise<void>
   toggleFormActive: (id: string) => Promise<void>
   setSelectedForm: (form: FormResponseDto | null) => void
+  fetchFormSubmissions: (formId: string) => Promise<void>
+  downloadFormSubmissionsCsv: (formId: string) => Promise<void>
   clearError: () => void
 }
 
@@ -22,6 +26,8 @@ export const useFormAdminStore = create<FormAdminState>((set, get) => ({
   formsLoading: false,
   formsError: null,
   selectedForm: null,
+  formSubmissions: [],
+  formSubmissionsLoading: false,
 
   fetchForms: async () => {
     set({ formsLoading: true, formsError: null })
@@ -105,5 +111,41 @@ export const useFormAdminStore = create<FormAdminState>((set, get) => ({
   },
 
   setSelectedForm: (form) => set({ selectedForm: form }),
+
+  fetchFormSubmissions: async (formId) => {
+    set({ formSubmissionsLoading: true, formsError: null })
+    try {
+      const response = await apiService.getFormSubmissions(formId)
+      if (response.data) {
+        set({ formSubmissions: response.data, formSubmissionsLoading: false })
+      } else {
+        set({
+          formsError: response.error || 'Failed to fetch form submissions',
+          formSubmissionsLoading: false,
+        })
+      }
+    } catch (error) {
+      set({
+        formsError: 'Failed to fetch form submissions',
+        formSubmissionsLoading: false,
+      })
+    }
+  },
+
+  downloadFormSubmissionsCsv: async (formId) => {
+    try {
+      const response = await apiService.downloadFormSubmissionsCsv(formId)
+      if (response.data) {
+        // Handle CSV download - this would typically trigger a file download
+        console.log('CSV data:', response.data)
+        // You might want to use a library like expo-file-system or react-native-fs to save the file
+      } else {
+        set({ formsError: response.error || 'Failed to download CSV' })
+      }
+    } catch (error) {
+      set({ formsError: 'Failed to download CSV' })
+    }
+  },
+
   clearError: () => set({ formsError: null }),
 }))

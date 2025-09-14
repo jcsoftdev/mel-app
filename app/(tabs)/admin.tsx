@@ -10,6 +10,8 @@ import {
 } from 'react-native'
 import { FormEditor } from '../../components/admin/FormEditor'
 import { FormList } from '../../components/admin/FormList'
+import { FormSubmissionDetail } from '../../components/admin/FormSubmissionDetail'
+import { FormSubmissionsList } from '../../components/admin/FormSubmissionsList'
 import { PermissionList } from '../../components/admin/PermissionList'
 import { RoleForm } from '../../components/admin/RoleForm'
 import { RoleList } from '../../components/admin/RoleList'
@@ -52,6 +54,9 @@ export default function AdminScreen() {
   const [selectedUser, setSelectedUser] = useState<UserDto | null>(null)
   const [showFormEditor, setShowFormEditor] = useState(false)
   const [selectedForm, setSelectedForm] = useState<FormResponseDto | null>(null)
+  const [showSubmissionsList, setShowSubmissionsList] = useState(false)
+  const [showSubmissionDetail, setShowSubmissionDetail] = useState(false)
+  const [selectedSubmission, setSelectedSubmission] = useState<any>(null)
 
   const router = useRouter()
 
@@ -152,6 +157,57 @@ export default function AdminScreen() {
     }
   }
 
+  const handleViewSubmissions = async (form: FormListResponseDto) => {
+    try {
+      // Fetch the form data and submissions separately
+      const [formResponse, submissionsResponse] = await Promise.all([
+        apiService.getForm(form.id),
+        apiService.getFormSubmissions(form.id),
+      ])
+
+      if (formResponse.data && submissionsResponse.data) {
+        // Combine form data with submissions
+        const formWithSubmissions = {
+          ...formResponse.data,
+          submissions: submissionsResponse.data,
+        }
+        setSelectedForm(formWithSubmissions)
+        setShowSubmissionsList(true)
+      } else {
+        console.error('Failed to fetch form or submissions')
+      }
+    } catch (error) {
+      console.error('Error fetching form submissions:', error)
+    }
+  }
+
+  const handleDownloadCsv = async (form: FormListResponseDto) => {
+    try {
+      console.log('Downloading CSV for form:', form.title)
+      // TODO: Implement CSV download functionality
+      // This would typically use a file system library to save the CSV
+      // For now, we'll just call the API endpoint
+      await apiService.downloadFormSubmissionsCsv(form.id)
+    } catch (error) {
+      console.error('Error downloading CSV:', error)
+    }
+  }
+
+  const handleUserSelect = (submission: any) => {
+    setSelectedSubmission(submission)
+    setShowSubmissionDetail(true)
+  }
+
+  const handleBackToForms = () => {
+    setShowSubmissionsList(false)
+    setSelectedForm(null)
+  }
+
+  const handleBackToSubmissions = () => {
+    setShowSubmissionDetail(false)
+    setSelectedSubmission(null)
+  }
+
   const closeUserRolesModal = () => {
     setUserRolesModalVisible(false)
     setSelectedUser(null)
@@ -199,6 +255,25 @@ export default function AdminScreen() {
       case 'permissions':
         return <PermissionList onManagePermissions={handleManagePermissions} />
       case 'sections':
+        if (showSubmissionDetail && selectedSubmission) {
+          return (
+            <FormSubmissionDetail
+              submission={selectedSubmission}
+              onBack={handleBackToSubmissions}
+            />
+          )
+        }
+
+        if (showSubmissionsList && selectedForm) {
+          return (
+            <FormSubmissionsList
+              form={selectedForm}
+              onUserSelect={handleUserSelect}
+              onBack={handleBackToForms}
+            />
+          )
+        }
+
         return (
           <View style={styles.contentSection}>
             <ThemedText style={styles.sectionTitle}>
@@ -224,7 +299,11 @@ export default function AdminScreen() {
                 {syncLoading ? 'Sincronizando...' : 'Sincronizar Secciones'}
               </ThemedText>
             </TouchableOpacity>
-            <FormList onEditForm={handleEditForm} />
+            <FormList
+              onEditForm={handleEditForm}
+              onViewSubmissions={handleViewSubmissions}
+              onDownloadCsv={handleDownloadCsv}
+            />
           </View>
         )
       default:

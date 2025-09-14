@@ -174,19 +174,6 @@ export default function TabLayout() {
         })}
       />
       <Tabs.Screen
-        name="submissions"
-        options={{
-          title: 'Entregas',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'document-text' : 'document-text-outline'}
-              size={28}
-              color={color}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="admin"
         options={{
           title: 'Admin',
