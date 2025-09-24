@@ -12,15 +12,22 @@ export default function PdfViewerScreen() {
   const { fileId } = useLocalSearchParams<{
     fileId: string
   }>()
+
+  console.log('📺 PdfViewerScreen rendered with fileId:', fileId)
+
   const { pdfUrl, loading, error, retry } = usePdfViewer({
     fileId: fileId as string,
   })
+
+  console.log('📺 PdfViewerScreen state:', { pdfUrl, loading, error, fileId })
+
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
   const background = useThemeColor({}, 'background')
 
   const renderPdfContent = () => {
     if (loading) {
+      console.log('📺 PdfViewerScreen showing loading state')
       return (
         <ThemedView
           style={[styles.centerContainer, { backgroundColor: background }]}
@@ -34,6 +41,7 @@ export default function PdfViewerScreen() {
     }
 
     if (error) {
+      console.log('📺 PdfViewerScreen showing error state:', error)
       return (
         <ThemedView
           style={[styles.centerContainer, { backgroundColor: background }]}
@@ -43,7 +51,10 @@ export default function PdfViewerScreen() {
           </ThemedText>
           <Pressable
             style={[styles.retryButton, { backgroundColor: tintColor }]}
-            onPress={retry}
+            onPress={() => {
+              console.log('📺 PdfViewerScreen retry button pressed')
+              retry()
+            }}
           >
             <ThemedText style={styles.retryText}>Retry</ThemedText>
           </Pressable>
@@ -52,6 +63,9 @@ export default function PdfViewerScreen() {
     }
 
     if (!pdfUrl) {
+      console.log(
+        '📺 PdfViewerScreen showing no PDF state (pdfUrl is null/undefined)'
+      )
       return (
         <ThemedView
           style={[styles.centerContainer, { backgroundColor: background }]}
@@ -61,9 +75,10 @@ export default function PdfViewerScreen() {
       )
     }
 
+    console.log('📺 PdfViewerScreen rendering PDF with URL:', pdfUrl)
     return (
       <Pdf
-        source={{ uri: pdfUrl }} // This is a local path in documentDirectory
+        source={{ uri: pdfUrl }}
         style={[
           styles.webview,
           {
@@ -72,8 +87,22 @@ export default function PdfViewerScreen() {
         ]}
         trustAllCerts={false}
         enablePaging={false}
-        onLoadComplete={(pages) => console.log('PDF pages:', pages)}
-        onError={(e) => console.warn('PDF error', e)}
+        onLoadComplete={(pages, filePath) => {
+          console.log('📺 PDF loaded successfully in screen:', {
+            pages,
+            filePath,
+            pdfUrl,
+          })
+        }}
+        onLoadProgress={(percent) => {
+          console.log('📺 PDF loading progress in screen:', percent)
+        }}
+        onError={(error) => {
+          console.error('📺 PDF loading error in screen:', error)
+        }}
+        onPageChanged={(page, numberOfPages) => {
+          console.log('📺 PDF page changed in screen:', { page, numberOfPages })
+        }}
         fitPolicy={0}
         spacing={10}
       />
@@ -81,6 +110,9 @@ export default function PdfViewerScreen() {
   }
 
   if (!fileId) {
+    console.log(
+      '📺 PdfViewerScreen: No fileId provided, showing no PDF selected'
+    )
     return (
       <ThemedView style={[styles.container, { backgroundColor: background }]}>
         <ThemedView

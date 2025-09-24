@@ -32,6 +32,7 @@ export function FormList({
     formsError,
     fetchForms,
     deleteForm,
+    toggleFormActive,
     clearError,
     setSelectedForm,
   } = useFormAdminStore()
@@ -125,6 +126,20 @@ export function FormList({
         </TouchableOpacity>
 
         <TouchableOpacity
+          style={[
+            styles.actionButton,
+            { backgroundColor: item.isActive ? errorColor : tintColor },
+          ]}
+          onPress={() => toggleFormActive(item.id)}
+        >
+          <Ionicons
+            name={item.isActive ? 'eye-off' : 'eye'}
+            size={16}
+            color={backgroundColor}
+          />
+        </TouchableOpacity>
+
+        <TouchableOpacity
           style={[styles.actionButton, { backgroundColor: errorColor }]}
           onPress={() => handleDeleteForm(item)}
         >
@@ -207,6 +222,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     borderRadius: 8,
     borderWidth: 1,
+    gap: 12,
   },
   formContent: {
     flex: 1,
@@ -215,9 +231,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   formHeader: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 4,
   },
   formTitle: {
@@ -229,7 +245,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
-    marginLeft: 8,
   },
   statusText: {
     fontSize: 12,
@@ -251,7 +266,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   formActions: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
     gap: 8,
   },

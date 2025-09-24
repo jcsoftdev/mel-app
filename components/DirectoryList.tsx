@@ -5,6 +5,7 @@ import { DocumentDto, SectionTreeResponse } from '@/types/sections'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { RefreshControl } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export interface SectionListItem {
@@ -27,12 +28,16 @@ interface DirectoryListProps {
   data: SectionTreeResponse
   onItemPress: (item: SectionListItem) => void
   currentPath?: string[]
+  onRefresh?: () => void
+  refreshing?: boolean
 }
 
 export function DirectoryList({
   data,
   onItemPress,
   currentPath = [],
+  onRefresh,
+  refreshing = false,
 }: DirectoryListProps) {
   const router = useRouter()
   const tintColor = useThemeColor({}, 'tint')
@@ -97,6 +102,7 @@ export function DirectoryList({
 
   const getIcon = (item: SectionListItem) => {
     if (item.formsCount > 0) {
+      console.log({ item })
       return 'paper-plane'
     } else if (item.type === 'folder') {
       return 'folder'
@@ -115,7 +121,6 @@ export function DirectoryList({
       ? formColor
       : tintColor
     const iconName = getIcon(item)
-    console.log({ item })
     return (
       <TouchableOpacity
         style={[
@@ -161,6 +166,13 @@ export function DirectoryList({
           { paddingBottom: Math.max(100, insets.bottom + 80) },
         ]}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={tintColor}
+          />
+        }
       />
     </ThemedView>
   )

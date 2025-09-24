@@ -245,26 +245,6 @@ export default function TabLayout() {
           }
         }}
       />
-
-      <Tabs.Screen
-        name="google-forms"
-        options={({ route }) => {
-          const params = route.params as {
-            title?: string
-            formUrl?: string
-          }
-          return {
-            title:
-              (params as { title?: string } | undefined)?.title ||
-              'Google Forms',
-            href: null,
-            headerShown: false,
-            tabBarItemStyle: { display: 'none' },
-            tabBarButton: () => null,
-            unmountOnBlur: true,
-          }
-        }}
-      />
     </Tabs>
   )
 }

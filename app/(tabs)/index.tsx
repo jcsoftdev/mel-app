@@ -15,11 +15,12 @@ export default function HomeScreen() {
   const { sectionId } = useLocalSearchParams<{
     sectionId: string
   }>()
-  const { data, loading, error } = useSectionsTree()
+  const { data, loading, error, refetch } = useSectionsTree()
   const { findSectionById, findSectionPath } = useSectionsStore()
   const [currentSection, setCurrentSection] =
     useState<SectionTreeResponse | null>(null)
   const [navigationPath, setNavigationPath] = useState<string[]>([])
+  const [refreshing, setRefreshing] = useState(false)
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
   const background = useThemeColor({}, 'background')
@@ -110,6 +111,12 @@ export default function HomeScreen() {
     }
   }
 
+  const handleRefresh = async () => {
+    setRefreshing(true)
+    await refetch()
+    setRefreshing(false)
+  }
+
   const findSectionByIdLocal = (
     sections: SectionTreeResponse[],
     targetId: string
@@ -150,6 +157,8 @@ export default function HomeScreen() {
         data={currentSection}
         onItemPress={handleItemPress}
         currentPath={navigationPath}
+        onRefresh={handleRefresh}
+        refreshing={refreshing}
       />
     </ThemedView>
   )

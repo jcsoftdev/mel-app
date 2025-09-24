@@ -1,9 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
+import { Directory, File as FSFile, Paths } from 'expo-file-system'
+
+import { useFormAdminStore } from '@/store/formAdminStore'
 import { useRouter } from 'expo-router'
 import React, { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Dimensions,
+  Platform,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -66,6 +70,7 @@ export default function AdminScreen() {
   const themeBackgroundColor = useThemeColor({}, 'background')
   const { user } = useAuthStore()
   const { syncSections, syncLoading } = useSectionsStore()
+  const { fetchForms } = useFormAdminStore()
   const tintColor = useThemeColor({}, 'tint')
   const textColor = useThemeColor({}, 'text')
 
@@ -183,16 +188,62 @@ export default function AdminScreen() {
 
   const handleDownloadCsv = async (form: FormListResponseDto) => {
     try {
-      console.log('Downloading CSV for form:', form.title)
-      // TODO: Implement CSV download functionality
-      // This would typically use a file system library to save the CSV
-      // For now, we'll just call the API endpoint
-      await apiService.downloadFormSubmissionsCsv(form.id)
-    } catch (error) {
-      console.error('Error downloading CSV:', error)
+      const response = await apiService.downloadFormSubmissionsCsv(form.id)
+
+      if (response?.error) {
+        alert(`Error downloading CSV: ${response.error}`)
+        return
+      }
+      if (!response?.data) {
+        alert('No data received from server. Please try again.')
+        return
+      }
+
+      const filename = `form_submissions_${form.id}_${
+        new Date().toISOString().split('T')[0]
+      }.csv`
+
+      // Normalize to text
+      const data: any = response.data
+      let csvText: string
+      if (typeof data === 'string') csvText = data
+      else if (data && typeof data.text === 'function')
+        csvText = await data.text()
+      else if (data instanceof Uint8Array)
+        csvText = new TextDecoder('utf-8').decode(data)
+      else if (data instanceof ArrayBuffer)
+        csvText = new TextDecoder('utf-8').decode(new Uint8Array(data))
+      else csvText = String(data)
+
+      if (Platform.OS === 'web') return
+
+      const withBom = `\uFEFF${csvText}`
+
+      let savedFile: string | null = null
+
+      if (Platform.OS === 'android') {
+        try {
+          const dir = await Directory.pickDirectoryAsync()
+          const dest = dir.createFile(filename, 'text/csv')
+          dest.write(withBom) // sync write
+          savedFile = dest.uri
+        } catch {
+          const dest = new FSFile(Paths.document, filename)
+          dest.write(withBom)
+          savedFile = dest.uri
+        }
+      } else {
+        const dest = new FSFile(Paths.document, filename)
+        dest.write(withBom)
+        savedFile = dest.uri
+      }
+
+      alert(`CSV guardado`)
+    } catch (err) {
+      console.error(err)
+      alert('Error downloading CSV. Please try again.')
     }
   }
-
   const handleUserSelect = (submission: any) => {
     setSelectedSubmission(submission)
     setShowSubmissionDetail(true)
@@ -223,6 +274,8 @@ export default function AdminScreen() {
       const success = await syncSections()
       if (success) {
         console.log('Secciones sincronizadas exitosamente')
+        // Refresh forms after successful sync
+        await fetchForms()
       } else {
         console.error(
           'Error al sincronizar secciones: No se pudo completar la operación'

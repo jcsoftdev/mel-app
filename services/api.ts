@@ -109,6 +109,67 @@ class ApiService {
     }
   }
 
+  private async downloadRequest(
+    endpoint: string,
+    filename: string,
+    options: RequestInit = {}
+  ): Promise<ApiResponse<Blob>> {
+    const url = `${this.baseUrl}${endpoint}`
+
+    const headers: Record<string, string> = {
+      ...(options.headers as Record<string, string>),
+    }
+
+    if (this.token) {
+      headers.Authorization = `Bearer ${this.token}`
+    }
+
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers,
+      })
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        return {
+          error: errorText || 'An error occurred',
+          statusCode: response.status,
+        }
+      }
+
+      const blob = await response.blob()
+
+      // Check if we're in a web environment
+      const isWeb =
+        typeof window !== 'undefined' && typeof document !== 'undefined'
+
+      if (isWeb) {
+        // Web environment: trigger download directly
+        const downloadUrl = window.URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = downloadUrl
+        link.download = filename
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        window.URL.revokeObjectURL(downloadUrl)
+      }
+      // For React Native, just return the blob - the calling code will handle the download
+
+      return {
+        data: blob,
+        statusCode: response.status,
+      }
+    } catch (error) {
+      console.error('Download request failed:', error)
+      return {
+        error: 'Network error. Please check your connection.',
+        statusCode: 0,
+      }
+    }
+  }
+
   // Authentication endpoints
   async login(credentials: LoginRequest): Promise<ApiResponse<LoginResponse>> {
     return this.request<LoginResponse>('/auth/login', {
@@ -291,14 +352,8 @@ class ApiService {
     })
   }
 
-  async syncUsers(): Promise<ApiResponse<any>> {
-    return this.request('/users/sync', {
-      method: 'POST',
-    })
-  }
-
   async syncSections(): Promise<ApiResponse<any>> {
-    return this.request('/sync/sections', {
+    return this.request('/users/sync', {
       method: 'POST',
     })
   }
@@ -364,8 +419,11 @@ class ApiService {
     return this.request(`/forms/${formId}/submissions`)
   }
 
-  async downloadFormSubmissionsCsv(formId: string): Promise<ApiResponse<any>> {
-    return this.request(`/forms/${formId}/submissions/csv`, {
+  async downloadFormSubmissionsCsv(formId: string): Promise<ApiResponse<Blob>> {
+    const filename = `form_submissions_${formId}_${
+      new Date().toISOString().split('T')[0]
+    }.csv`
+    return this.downloadRequest(`/forms/${formId}/submissions/csv`, filename, {
       method: 'GET',
     })
   }

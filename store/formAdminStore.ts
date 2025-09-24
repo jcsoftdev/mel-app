@@ -17,7 +17,6 @@ export interface FormAdminState {
   toggleFormActive: (id: string) => Promise<void>
   setSelectedForm: (form: FormResponseDto | null) => void
   fetchFormSubmissions: (formId: string) => Promise<void>
-  downloadFormSubmissionsCsv: (formId: string) => Promise<void>
   clearError: () => void
 }
 
@@ -129,21 +128,6 @@ export const useFormAdminStore = create<FormAdminState>((set, get) => ({
         formsError: 'Failed to fetch form submissions',
         formSubmissionsLoading: false,
       })
-    }
-  },
-
-  downloadFormSubmissionsCsv: async (formId) => {
-    try {
-      const response = await apiService.downloadFormSubmissionsCsv(formId)
-      if (response.data) {
-        // Handle CSV download - this would typically trigger a file download
-        console.log('CSV data:', response.data)
-        // You might want to use a library like expo-file-system or react-native-fs to save the file
-      } else {
-        set({ formsError: response.error || 'Failed to download CSV' })
-      }
-    } catch (error) {
-      set({ formsError: 'Failed to download CSV' })
     }
   },
 

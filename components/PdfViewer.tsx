@@ -1,9 +1,8 @@
-import environment from '@/components/environment'
 import { ThemedText } from '@/components/ThemedText'
 import { ThemedView } from '@/components/ThemedView'
 import { IconSymbol } from '@/components/ui/IconSymbol'
-import * as FileSystem from 'expo-file-system'
-import React, { useEffect, useState } from 'react'
+import { usePdfViewer } from '@/hooks/usePdfViewer'
+import React from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -30,57 +29,15 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
   isFullScreen = false,
   onClose,
 }) => {
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  console.log('📱 PdfViewer rendered:', { fileId, text, url, isFullScreen })
 
-  useEffect(() => {
-    const downloadPdf = async () => {
-      try {
-        setLoading(true)
-        setError(null)
+  const { pdfUrl, error, loading, retry } = usePdfViewer({ fileId, url })
 
-        if (url) {
-          setPdfUrl(url)
-          setLoading(false)
-          return
-        }
-
-        // If no direct URL provided, download from API
-        const apiUrl = `${environment.apiUrl}/files/${fileId}`
-        const response = await fetch(apiUrl)
-
-        if (!response.ok) {
-          throw new Error('Failed to download PDF')
-        }
-
-        const blob = await response.blob()
-        const reader = new FileReader()
-        reader.onload = () => {
-          const base64 = reader.result?.toString().split(',')[1]
-          if (base64) {
-            const pdfPath = `${FileSystem.documentDirectory}${fileId}.pdf`
-            FileSystem.writeAsStringAsync(pdfPath, base64, {
-              encoding: FileSystem.EncodingType.Base64,
-            }).then(() => {
-              setPdfUrl(pdfPath)
-              setLoading(false)
-            })
-          }
-        }
-        reader.readAsDataURL(blob)
-      } catch (err) {
-        console.error('Error downloading PDF:', err)
-        setError('Failed to load PDF')
-        setLoading(false)
-      }
-    }
-
-    downloadPdf()
-  }, [fileId, url])
+  console.log('📱 PdfViewer state:', { pdfUrl, error, loading })
 
   const renderPdfContent = () => {
     if (loading) {
+      console.log('📱 PdfViewer showing loading state')
       return (
         <ThemedView style={styles.container}>
           <ActivityIndicator size="large" />
@@ -90,15 +47,15 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
     }
 
     if (error || !pdfUrl) {
+      console.log('📱 PdfViewer showing error state:', { error, pdfUrl })
       return (
         <ThemedView style={styles.container}>
           <ThemedText>{error || 'Failed to load PDF'}</ThemedText>
           <Pressable
             style={styles.retryButton}
             onPress={() => {
-              setLoading(true)
-              setPdfUrl(null)
-              setError(null)
+              console.log('📱 PdfViewer retry button pressed')
+              retry()
             }}
           >
             <ThemedText style={styles.retryText}>Retry</ThemedText>
@@ -107,24 +64,37 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
       )
     }
 
+    console.log('📱 PdfViewer rendering PDF with URL:', pdfUrl)
     return (
       <Pdf
         source={{ uri: pdfUrl }}
         style={styles.webview}
         trustAllCerts={false}
         enablePaging={false}
-        onLoadComplete={(pages) => console.log('PDF pages:', pages)}
-        onError={(e) => console.warn('PDF error', e)}
+        onLoadComplete={(pages, filePath) => {
+          console.log('📱 PDF loaded successfully:', {
+            pages,
+            filePath,
+            pdfUrl,
+          })
+        }}
+        onLoadProgress={(percent) => {
+          console.log('📱 PDF loading progress:', percent)
+        }}
+        onError={(error) => {
+          console.error('📱 PDF loading error:', error)
+        }}
+        onPageChanged={(page, numberOfPages) => {
+          console.log('📱 PDF page changed:', { page, numberOfPages })
+        }}
       />
     )
   }
 
-  // For direct viewing mode (in tab)
   if (!isFullScreen) {
     return <View style={styles.fullScreenContainer}>{renderPdfContent()}</View>
   }
 
-  // For modal viewing mode (in directory)
   return (
     <>
       <TouchableOpacity
@@ -164,7 +134,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
   },
-
   fullScreenButton: {
     width: '100%',
     padding: 10,
@@ -176,16 +145,9 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
     fontSize: 14,
   },
-  modal: {
-    margin: 0,
-  },
-  fullScreenContainer: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-  },
-  webview: {
-    flex: 1,
-  },
+  modal: { margin: 0 },
+  fullScreenContainer: { flex: 1, backgroundColor: '#FFFFFF' },
+  webview: { flex: 1 },
   closeButton: {
     position: 'absolute',
     top: 60,
@@ -193,16 +155,8 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 16,
   },
-  retryButton: {
-    padding: 12,
-    backgroundColor: '#D32F2F',
-    borderRadius: 8,
-  },
-  retryText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '500',
-  },
+  retryButton: { padding: 12, backgroundColor: '#D32F2F', borderRadius: 8 },
+  retryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '500' },
 })
 
 export default PdfViewer

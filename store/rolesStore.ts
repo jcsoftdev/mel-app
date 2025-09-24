@@ -50,7 +50,6 @@ interface RolesState {
     data: PatchUserRolesDto
   ) => Promise<UserDto | null>
   deleteUser: (id: string) => Promise<boolean>
-  syncUsers: () => Promise<boolean>
   selectUser: (userId: string) => Promise<void>
   clearSelectedUser: () => void
 
@@ -310,36 +309,6 @@ export const useRolesStore = create<RolesState>((set, get) => ({
       set({
         usersError:
           error instanceof Error ? error.message : 'Failed to delete user',
-        usersLoading: false,
-      })
-      return false
-    }
-  },
-
-  syncUsers: async () => {
-    set({ usersLoading: true, usersError: null })
-    try {
-      const response = await apiService.syncUsers()
-      if (response.error) {
-        set({
-          usersError: response.error,
-          usersLoading: false,
-        })
-        return false
-      }
-
-      // Refresh users list after sync
-      const users = await apiService.getUsers()
-      set({
-        users,
-        usersLoading: false,
-        usersError: null,
-      })
-      return true
-    } catch (error) {
-      set({
-        usersError:
-          error instanceof Error ? error.message : 'Failed to sync users',
         usersLoading: false,
       })
       return false
