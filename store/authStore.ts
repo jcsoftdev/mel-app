@@ -55,12 +55,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return true
       }
 
-      set({ error: 'Login failed', isLoading: false })
+      set({ error: 'Error de inicio de sesión', isLoading: false })
       return false
     } catch (error) {
       console.error('Login error:', error)
       set({
-        error: 'An unexpected error occurred',
+        error: 'Ocurrió un error inesperado',
         isLoading: false,
       })
       return false

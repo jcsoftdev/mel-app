@@ -36,7 +36,7 @@ export const useSectionsStore = create<SectionsState>((set, get) => ({
       set({ data: response, loading: false })
     } catch (err) {
       set({
-        error: err instanceof Error ? err.message : 'An error occurred',
+        error: err instanceof Error ? err.message : 'Ocurrió un error',
         loading: false,
       })
     }
@@ -56,13 +56,13 @@ export const useSectionsStore = create<SectionsState>((set, get) => ({
         return true
       }
       console.error(
-        'Sync failed:',
+        'Error de sincronización:',
         response.error || `HTTP ${response.statusCode}`
       )
       set({ syncLoading: false })
       return false
     } catch (error) {
-      console.error('Error syncing sections:', error)
+      console.error('Error sincronizando secciones:', error)
       set({ syncLoading: false })
       return false
     }

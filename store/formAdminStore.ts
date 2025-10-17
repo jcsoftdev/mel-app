@@ -36,12 +36,12 @@ export const useFormAdminStore = create<FormAdminState>((set, get) => ({
         set({ forms: response.data, formsLoading: false })
       } else {
         set({
-          formsError: response.error || 'Failed to fetch forms',
+          formsError: response.error || 'Error al obtener formularios',
           formsLoading: false,
         })
       }
     } catch (error) {
-      set({ formsError: 'Failed to fetch forms', formsLoading: false })
+      set({ formsError: 'Error al obtener formularios', formsLoading: false })
     }
   },
 
@@ -52,10 +52,10 @@ export const useFormAdminStore = create<FormAdminState>((set, get) => ({
         const { forms } = get()
         set({ forms: [...forms, response.data] })
       } else {
-        set({ formsError: response.error || 'Failed to create form' })
+        set({ formsError: response.error || 'Error al crear formulario' })
       }
     } catch (error) {
-      set({ formsError: 'Failed to create form' })
+      set({ formsError: 'Error al crear formulario' })
     }
   },
 
@@ -63,17 +63,17 @@ export const useFormAdminStore = create<FormAdminState>((set, get) => ({
     try {
       const response = await apiService.updateForm(id, data)
       if (response.statusCode === 400) {
-        set({ formsError: 'Failed to update form' })
+        set({ formsError: 'Error al actualizar formulario' })
       } else if (response.data) {
         const { forms } = get()
         set({
           forms: forms.map((form) => (form.id === id ? response.data : form)),
         })
       } else {
-        set({ formsError: response.error || 'Failed to update form' })
+        set({ formsError: response.error || 'Error al actualizar formulario' })
       }
     } catch (error) {
-      set({ formsError: 'Failed to update form' })
+      set({ formsError: 'Error al actualizar formulario' })
     }
   },
 
@@ -84,10 +84,10 @@ export const useFormAdminStore = create<FormAdminState>((set, get) => ({
         const { forms } = get()
         set({ forms: forms.filter((form) => form.id !== id) })
       } else {
-        set({ formsError: response.error || 'Failed to delete form' })
+        set({ formsError: response.error || 'Error al eliminar formulario' })
       }
     } catch (error) {
-      set({ formsError: 'Failed to delete form' })
+      set({ formsError: 'Error al eliminar formulario' })
     }
   },
 
@@ -102,10 +102,10 @@ export const useFormAdminStore = create<FormAdminState>((set, get) => ({
           ),
         })
       } else {
-        set({ formsError: response.error || 'Failed to toggle form status' })
+        set({ formsError: response.error || 'Error al cambiar estado del formulario' })
       }
     } catch (error) {
-      set({ formsError: 'Failed to toggle form status' })
+      set({ formsError: 'Error al cambiar estado del formulario' })
     }
   },
 
@@ -119,13 +119,13 @@ export const useFormAdminStore = create<FormAdminState>((set, get) => ({
         set({ formSubmissions: response.data, formSubmissionsLoading: false })
       } else {
         set({
-          formsError: response.error || 'Failed to fetch form submissions',
+          formsError: response.error || 'Error al obtener envíos de formulario',
           formSubmissionsLoading: false,
         })
       }
     } catch (error) {
       set({
-        formsError: 'Failed to fetch form submissions',
+        formsError: 'Error al obtener envíos de formulario',
         formSubmissionsLoading: false,
       })
     }

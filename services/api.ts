@@ -72,14 +72,58 @@ class ApiService {
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseUrl}${endpoint}`
 
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      ...(options.headers as Record<string, string>),
+    const headers: Record<string, string> = {}
+
+    // Only set Content-Type if body is not FormData
+    if (!(options.body instanceof FormData)) {
+      headers['Content-Type'] = 'application/json'
     }
+
+    Object.assign(headers, options.headers as Record<string, string>)
 
     if (this.token) {
       headers.Authorization = `Bearer ${this.token}`
     }
+
+    // Log detailed request information for debugging
+    let curlCommand = `curl -X ${options.method || 'GET'} "${url}"`
+    if (Object.keys(headers).length > 0) {
+      Object.entries(headers).forEach(([key, value]) => {
+        curlCommand += ` -H "${key}: ${value}"`
+      })
+    }
+
+    console.log('=== API Request Debug ===')
+    console.log('Method:', options.method || 'GET')
+    console.log('URL:', url)
+    console.log('Headers:', headers)
+
+    if (options.body) {
+      if (options.body instanceof FormData) {
+        console.log('Body Type: FormData')
+        // Log FormData contents
+        const formDataEntries: Record<string, any> = {}
+        Array.from(options.body.entries()).forEach(([key, value]: [string, any]) => {
+          if (value && typeof value === 'object' && 'name' in value) {
+            // It's a File
+            formDataEntries[key] = `[File: ${value.name}]`
+          } else if (value && typeof value === 'object' && 'size' in value) {
+            // It's a Blob
+            formDataEntries[key] = `[Blob: ${value.size} bytes]`
+          } else {
+            formDataEntries[key] = value
+          }
+        })
+        console.log('FormData entries:', formDataEntries)
+        curlCommand += ` -F "fields=@-"` // Simplified FormData representation
+      } else {
+        console.log('Body Type: JSON')
+        console.log('Body:', options.body)
+        curlCommand += ` -d '${options.body}'`
+      }
+    }
+    console.log('Curl Command:', curlCommand)
+    console.log('=== End Debug ===')
 
     try {
       const response = await fetch(url, {
@@ -91,7 +135,7 @@ class ApiService {
 
       if (!response.ok) {
         return {
-          error: data.message || 'An error occurred',
+          error: data.message || 'Ocurrió un error',
           statusCode: response.status,
         }
       }
@@ -103,7 +147,7 @@ class ApiService {
     } catch (error) {
       console.error('API request failed:', error)
       return {
-        error: 'Network error. Please check your connection.',
+        error: 'Error de red. Por favor verifica tu conexión.',
         statusCode: 0,
       }
     }
@@ -133,7 +177,7 @@ class ApiService {
       if (!response.ok) {
         const errorText = await response.text()
         return {
-          error: errorText || 'An error occurred',
+          error: errorText || 'Ocurrió un error',
           statusCode: response.status,
         }
       }
@@ -164,7 +208,7 @@ class ApiService {
     } catch (error) {
       console.error('Download request failed:', error)
       return {
-        error: 'Network error. Please check your connection.',
+        error: 'Error de red. Por favor verifica tu conexión.',
         statusCode: 0,
       }
     }

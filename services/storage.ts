@@ -23,13 +23,13 @@ class StorageService {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.setItem(key, value)
-        console.log('🌐 Web storage: Item saved', { key, hasValue: !!value })
+        console.log('🌐 Almacenamiento web: Elemento guardado', { key, hasValue: !!value })
       } else {
-        console.warn('⚠️ Web storage: localStorage not available')
-        throw new Error('localStorage not available')
+        console.warn('⚠️ Almacenamiento web: localStorage no disponible')
+        throw new Error('localStorage no disponible')
       }
     } catch (error) {
-      console.error('❌ Web storage: Failed to save item', { key, error })
+      console.error('❌ Almacenamiento web: Error al guardar elemento', { key, error })
       throw error
     }
   }
@@ -38,17 +38,17 @@ class StorageService {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         const value = window.localStorage.getItem(key)
-        console.log('🌐 Web storage: Item retrieved', {
+        console.log('🌐 Almacenamiento web: Elemento recuperado', {
           key,
           hasValue: !!value,
         })
         return value
       } else {
-        console.warn('⚠️ Web storage: localStorage not available')
+        console.warn('⚠️ Almacenamiento web: localStorage no disponible')
         return null
       }
     } catch (error) {
-      console.error('❌ Web storage: Failed to get item', { key, error })
+      console.error('❌ Almacenamiento web: Error al obtener elemento', { key, error })
       return null
     }
   }
@@ -57,19 +57,19 @@ class StorageService {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.removeItem(key)
-        console.log('🌐 Web storage: Item removed', { key })
+        console.log('🌐 Almacenamiento web: Elemento eliminado', { key })
       } else {
-        console.warn('⚠️ Web storage: localStorage not available')
+        console.warn('⚠️ Almacenamiento web: localStorage no disponible')
       }
     } catch (error) {
-      console.error('❌ Web storage: Failed to remove item', { key, error })
+      console.error('❌ Almacenamiento web: Error al eliminar elemento', { key, error })
     }
   }
 
   // Token management
   async saveToken(token: string): Promise<void> {
     try {
-      console.log('💾 Saving token to storage...', {
+      console.log('💾 Guardando token en almacenamiento...', {
         platform: this.isWeb ? 'web' : 'native',
         tokenLength: token.length,
       })
@@ -78,16 +78,16 @@ class StorageService {
       } else {
         await SecureStore.setItemAsync(TOKEN_KEY, token)
       }
-      console.log('✅ Token saved successfully')
+      console.log('✅ Token guardado exitosamente')
     } catch (error) {
-      console.error('❌ Failed to save token:', error)
-      throw new Error('Failed to save authentication token')
+      console.error('❌ Error al guardar token:', error)
+      throw new Error('Error al guardar token de autenticación')
     }
   }
 
   async getToken(): Promise<string | null> {
     try {
-      console.log('🔍 Retrieving token from storage...', {
+      console.log('🔍 Recuperando token del almacenamiento...', {
         platform: this.isWeb ? 'web' : 'native',
       })
       let token: string | null
@@ -96,13 +96,13 @@ class StorageService {
       } else {
         token = await SecureStore.getItemAsync(TOKEN_KEY)
       }
-      console.log('📱 Token retrieved:', {
+      console.log('📱 Token recuperado:', {
         hasToken: !!token,
         tokenLength: token?.length || 0,
       })
       return token
     } catch (error) {
-      console.error('❌ Failed to get token:', error)
+      console.error('❌ Error al obtener token:', error)
       return null
     }
   }
@@ -115,14 +115,14 @@ class StorageService {
         await SecureStore.deleteItemAsync(TOKEN_KEY)
       }
     } catch (error) {
-      console.error('Failed to remove token:', error)
+      console.error('Error al eliminar token:', error)
     }
   }
 
   // User data management
   async saveUser(user: StoredUser): Promise<void> {
     try {
-      console.log('💾 Saving user to storage...', {
+      console.log('💾 Guardando usuario en almacenamiento...', {
         platform: this.isWeb ? 'web' : 'native',
         userId: user.id,
       })
@@ -132,16 +132,16 @@ class StorageService {
       } else {
         await SecureStore.setItemAsync(USER_KEY, userData)
       }
-      console.log('✅ User saved successfully')
+      console.log('✅ Usuario guardado exitosamente')
     } catch (error) {
-      console.error('❌ Failed to save user data:', error)
-      throw new Error('Failed to save user data')
+      console.error('❌ Error al guardar datos de usuario:', error)
+      throw new Error('Error al guardar datos de usuario')
     }
   }
 
   async getUser(): Promise<StoredUser | null> {
     try {
-      console.log('🔍 Retrieving user from storage...', {
+      console.log('🔍 Recuperando usuario del almacenamiento...', {
         platform: this.isWeb ? 'web' : 'native',
       })
       let userData: string | null
@@ -151,13 +151,13 @@ class StorageService {
         userData = await SecureStore.getItemAsync(USER_KEY)
       }
       const user = userData ? JSON.parse(userData) : null
-      console.log('👤 User retrieved:', {
+      console.log('👤 Usuario recuperado:', {
         hasUser: !!user,
         userId: user?.id || 'none',
       })
       return user
     } catch (error) {
-      console.error('❌ Failed to get user data:', error)
+      console.error('❌ Error al obtener datos de usuario:', error)
       return null
     }
   }

@@ -208,7 +208,7 @@ export default function LoginScreen() {
               style={styles.inputIcon}
             />
             <TextInput
-              placeholder="Email"
+              placeholder="Correo electrónico"
               placeholderTextColor="#9AA0A6"
               value={email}
               onChangeText={(text) => {
@@ -236,7 +236,7 @@ export default function LoginScreen() {
               style={styles.inputIcon}
             />
             <TextInput
-              placeholder="Password"
+              placeholder="Contraseña"
               placeholderTextColor="#9AA0A6"
               value={password}
               onChangeText={(text) => {

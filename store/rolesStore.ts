@@ -104,7 +104,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     } catch (error) {
       set({
         rolesError:
-          error instanceof Error ? error.message : 'Failed to fetch roles',
+          error instanceof Error ? error.message : 'Error al obtener roles',
         rolesLoading: false,
       })
     }
@@ -123,7 +123,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     } catch (error) {
       set({
         rolesError:
-          error instanceof Error ? error.message : 'Failed to create role',
+          error instanceof Error ? error.message : 'Error al crear rol',
         rolesLoading: false,
       })
       return null
@@ -143,7 +143,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     } catch (error) {
       set({
         rolesError:
-          error instanceof Error ? error.message : 'Failed to update role',
+          error instanceof Error ? error.message : 'Error al actualizar rol',
         rolesLoading: false,
       })
       return null
@@ -163,7 +163,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     } catch (error) {
       set({
         rolesError:
-          error instanceof Error ? error.message : 'Failed to delete role',
+          error instanceof Error ? error.message : 'Error al eliminar rol',
         rolesLoading: false,
       })
       return false
@@ -196,7 +196,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     } catch (error) {
       set({
         rolesError:
-          error instanceof Error ? error.message : 'Failed to select role',
+          error instanceof Error ? error.message : 'Error al seleccionar rol',
         rolesLoading: false,
       })
     }
@@ -219,7 +219,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     } catch (error) {
       set({
         usersError:
-          error instanceof Error ? error.message : 'Failed to fetch users',
+          error instanceof Error ? error.message : 'Error al obtener usuarios',
         usersLoading: false,
       })
     }
@@ -238,7 +238,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         return newUser
       } else {
         set({
-          usersError: 'Invalid user data received from server',
+          usersError: 'Datos de usuario inválidos recibidos del servidor',
           usersLoading: false,
         })
         return null
@@ -246,7 +246,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     } catch (error) {
       set({
         usersError:
-          error instanceof Error ? error.message : 'Failed to create user',
+          error instanceof Error ? error.message : 'Error al crear usuario',
         usersLoading: false,
       })
       return null
@@ -266,7 +266,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     } catch (error) {
       set({
         usersError:
-          error instanceof Error ? error.message : 'Failed to update user',
+          error instanceof Error ? error.message : 'Error al actualizar usuario',
         usersLoading: false,
       })
       return null
@@ -288,7 +288,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         usersError:
           error instanceof Error
             ? error.message
-            : 'Failed to update user roles',
+            : 'Error al actualizar roles de usuario',
         usersLoading: false,
       })
       return null
@@ -308,7 +308,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     } catch (error) {
       set({
         usersError:
-          error instanceof Error ? error.message : 'Failed to delete user',
+          error instanceof Error ? error.message : 'Error al eliminar usuario',
         usersLoading: false,
       })
       return false
@@ -337,7 +337,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
     } catch (error) {
       set({
         usersError:
-          error instanceof Error ? error.message : 'Failed to select user',
+          error instanceof Error ? error.message : 'Error al seleccionar usuario',
         usersLoading: false,
       })
     }
@@ -366,7 +366,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         permissionsError:
           error instanceof Error
             ? error.message
-            : 'Failed to fetch permissions',
+            : 'Error al obtener permisos',
         permissionsLoading: false,
       })
     }
@@ -389,7 +389,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         permissionsError:
           error instanceof Error
             ? error.message
-            : 'Failed to add section access',
+            : 'Error al agregar acceso a sección',
         permissionsLoading: false,
       })
       return false
@@ -413,7 +413,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         permissionsError:
           error instanceof Error
             ? error.message
-            : 'Failed to remove section access',
+            : 'Error al remover acceso a sección',
         permissionsLoading: false,
       })
       return false
@@ -443,7 +443,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         permissionsError:
           error instanceof Error
             ? error.message
-            : 'Failed to add document access',
+            : 'Error al agregar acceso a documento',
         permissionsLoading: false,
       })
       return false
@@ -467,7 +467,7 @@ export const useRolesStore = create<RolesState>((set, get) => ({
         permissionsError:
           error instanceof Error
             ? error.message
-            : 'Failed to remove document access',
+            : 'Error al remover acceso a documento',
         permissionsLoading: false,
       })
       return false

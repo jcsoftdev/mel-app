@@ -76,7 +76,7 @@ export function FormList({
     )
   }
 
-  const renderFormItem = ({ item }: { item: any }) => (
+  const renderFormItem = ({ item }: { item: FormListResponseDto }) => (
     <ThemedView style={[styles.formItem, { borderColor }]}>
       <TouchableOpacity
         style={styles.formContent}
@@ -180,12 +180,15 @@ export function FormList({
           </ThemedText>
         </View>
       ) : (
-        <FlatList
-          data={forms || []}
-          renderItem={renderFormItem}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-        />
+        <View style={{ flex: 1 }}>
+          <FlatList
+            data={forms}
+            renderItem={renderFormItem}
+            keyExtractor={(item) => item.id}
+            showsVerticalScrollIndicator={true}
+            contentContainerStyle={{ flexGrow: 1, flexShrink: 0 }}
+          />
+        </View>
       )}
     </ThemedView>
   )
@@ -193,6 +196,7 @@ export function FormList({
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
     paddingVertical: 16,
   },
   header: {

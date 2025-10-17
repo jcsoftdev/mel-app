@@ -1159,6 +1159,38 @@ window.onload = function() {
           ]
         }
       },
+      "/forms/{id}/submissions/csv": {
+        "get": {
+          "operationId": "FormsController_downloadSubmissionsCsv",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "CSV file downloaded"
+            },
+            "404": {
+              "description": "Form not found"
+            }
+          },
+          "security": [
+            {
+              "JWT-auth": []
+            }
+          ],
+          "summary": "Download form submissions as CSV",
+          "tags": [
+            "forms"
+          ]
+        }
+      },
       "/form-submissions": {
         "post": {
           "operationId": "FormSubmissionController_submitForm",
@@ -1294,7 +1326,7 @@ window.onload = function() {
               "description": "Unauthorized"
             },
             "404": {
-              "description": "Submission not found"
+              "description": "Form submission not found"
             }
           },
           "security": [
@@ -1303,6 +1335,59 @@ window.onload = function() {
             }
           ],
           "summary": "Delete a form submission",
+          "tags": [
+            "Form Submissions"
+          ]
+        },
+        "put": {
+          "operationId": "FormSubmissionController_updateSubmission",
+          "parameters": [
+            {
+              "name": "id",
+              "required": true,
+              "in": "path",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "multipart/form-data": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateFormSubmissionDto"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Form submission updated successfully",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/FormSubmissionResponseDto"
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid form data"
+            },
+            "401": {
+              "description": "Unauthorized"
+            },
+            "404": {
+              "description": "Form submission not found"
+            }
+          },
+          "security": [
+            {
+              "JWT-auth": []
+            }
+          ],
+          "summary": "Update a form submission",
           "tags": [
             "Form Submissions"
           ]
@@ -2280,7 +2365,8 @@ window.onload = function() {
               "enum": [
                 "SELECT",
                 "INPUT_TEXT",
-                "INPUT_FILE"
+                "INPUT_FILE",
+                "INPUT_DATE"
               ],
               "example": "INPUT_TEXT"
             },
@@ -2303,10 +2389,12 @@ window.onload = function() {
             },
             "validation": {
               "type": "object",
-              "description": "Validation rules for the field",
+              "description": "Validation rules for the field. For date fields, use minDate and maxDate in YYYY-MM-DD format",
               "example": {
                 "minLength": 2,
-                "maxLength": 100
+                "maxLength": 100,
+                "minDate": "2024-01-01",
+                "maxDate": "2024-12-31"
               }
             }
           },
@@ -2375,7 +2463,8 @@ window.onload = function() {
               "enum": [
                 "SELECT",
                 "INPUT_TEXT",
-                "INPUT_FILE"
+                "INPUT_FILE",
+                "INPUT_DATE"
               ],
               "example": "INPUT_TEXT"
             },
@@ -2715,18 +2804,39 @@ window.onload = function() {
             "fields"
           ]
         },
+        "UpdateFormSubmissionDto": {
+          "type": "object",
+          "properties": {
+            "fields": {
+              "description": "Form field submissions",
+              "example": [
+                {
+                  "fieldId": "09ae449b-3055-4546-bd6d-a74f3839bc76",
+                  "value": "John Doe"
+                }
+              ],
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SubmitFormFieldDto"
+              }
+            }
+          },
+          "required": [
+            "fields"
+          ]
+        },
         "RegisterDto": {
           "type": "object",
           "properties": {
             "email": {
               "type": "string",
               "description": "User email address",
-              "example": "user@example.com"
+              "example": "jc@dev.com"
             },
             "password": {
               "type": "string",
               "description": "User password",
-              "example": "password123",
+              "example": "Asdfgh@1",
               "minLength": 6
             },
             "firstName": {
@@ -2769,12 +2879,12 @@ window.onload = function() {
             "email": {
               "type": "string",
               "description": "User email address",
-              "example": "user@example.com"
+              "example": "jc@dev.com"
             },
             "password": {
               "type": "string",
               "description": "User password",
-              "example": "password123",
+              "example": "Asdfgh@1",
               "minLength": 6
             }
           },

@@ -1,3 +1,4 @@
+import { ThemedDateInput } from '@/components/ThemedDateInput'
 import ThemedFileInput from '@/components/ThemedFileInput'
 import ThemedInput from '@/components/ThemedInput'
 import ThemedSelect from '@/components/ThemedSelect'
@@ -8,13 +9,14 @@ import { useThemeColor } from '@/hooks/useThemeColor'
 import { apiService } from '@/services/api'
 import { useFormStore } from '@/store/formStore'
 import { Ionicons } from '@expo/vector-icons'
-import { useLocalSearchParams } from 'expo-router'
-import React, { useEffect, useMemo, useState } from 'react'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
   Animated,
   Dimensions,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -24,12 +26,15 @@ import {
 const { width } = Dimensions.get('window')
 
 export default function FormsScreen() {
+  const router = useRouter()
   const { formId } = useLocalSearchParams<{ formId: string }>()
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [fadeAnim] = useState(new Animated.Value(0))
   const [slideAnim] = useState(new Animated.Value(50))
+  const [refreshing, setRefreshing] = useState(false)
+  const [isEditingMode, setIsEditingMode] = useState(false) // True = editing form | False = viewing form
 
   const {
     currentForm,
@@ -38,7 +43,7 @@ export default function FormsScreen() {
     errors,
     validationErrors,
     existingSubmission,
-    isEditMode,
+    originalFormData,
     setCurrentForm,
     updateFieldValue,
     updateFieldFile,
@@ -47,7 +52,6 @@ export default function FormsScreen() {
     resetForm,
     submitForm,
     fetchExistingSubmission,
-    setEditMode,
   } = useFormStore()
 
   const backgroundColor = useThemeColor({}, 'background')
@@ -67,7 +71,6 @@ export default function FormsScreen() {
 
         const decodedFormId = decodeURIComponent(formId)
         const response = await apiService.getForm(decodedFormId)
-        console.log({ response })
         if (response.data) {
           setCurrentForm(response.data)
           setSelectedFormId(decodedFormId)
@@ -92,7 +95,6 @@ export default function FormsScreen() {
           setError(response.error || 'Error al cargar el formulario')
         }
       } catch (err) {
-        console.error('Error fetching form:', err)
         setError('Error de conexión al cargar el formulario')
       } finally {
         setIsLoading(false)
@@ -102,15 +104,109 @@ export default function FormsScreen() {
     fetchForm()
   }, [formId, setCurrentForm, fadeAnim, slideAnim, fetchExistingSubmission])
 
+  // Reload form whenever screen is focused (fixes blank page on re-entry)
+  useFocusEffect(
+    useCallback(() => {
+      const reloadForm = async () => {
+        try {
+          const decodedFormId = decodeURIComponent(formId)
+          const response = await apiService.getForm(decodedFormId)
+          if (response.data) {
+            setCurrentForm(response.data)
+            setSelectedFormId(decodedFormId)
+            await fetchExistingSubmission(decodedFormId)
+          }
+        } catch (err) {
+          // Error reloading form on focus - continue silently
+        }
+      }
+
+      reloadForm()
+    }, [formId, setCurrentForm, fetchExistingSubmission])
+  )
+
   useEffect(() => {
-    if (
-      currentForm &&
-      !existingSubmission &&
-      Config.features.enableFormEditMode
-    ) {
-      setEditMode(true)
+    if (currentForm) {
+      // Determine initial editing state based on whether there's an existing submission
+      if (existingSubmission) {
+        // If there's an existing submission, start in VIEW mode (not editing)
+        setIsEditingMode(false)
+      } else {
+        // If no existing submission, start in EDIT mode (filling the form for the first time)
+        setIsEditingMode(true)
+      }
     }
-  }, [currentForm, existingSubmission, setEditMode])
+  }, [currentForm, existingSubmission])
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (!isEditingMode || !originalFormData) {
+      return false
+    }
+
+    const hasChanges = formData.some((field, index) => {
+      const originalField = originalFormData[index]
+      if (!originalField) {
+        return true
+      }
+
+      const valueChanged = field.value !== originalField.value
+      const fileChanged = field.file !== originalField.file
+
+      return valueChanged || fileChanged
+    })
+
+    return hasChanges
+  }, [formData, originalFormData, isEditingMode])
+
+  const handleRefresh = async () => {
+    if (hasUnsavedChanges) {
+      Alert.alert(
+        'Cambios no guardados',
+        'Tienes cambios sin guardar en el formulario. ¿Deseas continuar? Se perderán los cambios.',
+        [
+          {
+            text: 'Cancelar',
+            style: 'cancel',
+          },
+          {
+            text: 'Continuar',
+            style: 'destructive',
+            onPress: async () => {
+              setRefreshing(true)
+              try {
+                const decodedFormId = decodeURIComponent(formId)
+                const response = await apiService.getForm(decodedFormId)
+                if (response.data) {
+                  setCurrentForm(response.data)
+                  setIsEditingMode(false)
+                  await fetchExistingSubmission(decodedFormId)
+                }
+              } catch (err) {
+                // Error refreshing form
+              } finally {
+                setRefreshing(false)
+              }
+            },
+          },
+        ]
+      )
+    } else {
+      setRefreshing(true)
+      try {
+        const decodedFormId = decodeURIComponent(formId)
+        const response = await apiService.getForm(decodedFormId)
+        if (response.data) {
+          setCurrentForm(response.data)
+          setIsEditingMode(false)
+          await fetchExistingSubmission(decodedFormId)
+        }
+      } catch (err) {
+        // Error refreshing form
+      } finally {
+        setRefreshing(false)
+      }
+    }
+  }
 
   const handleSubmit = async () => {
     clearErrors()
@@ -122,7 +218,7 @@ export default function FormsScreen() {
     if (success) {
       Alert.alert(
         'Éxito',
-        isEditMode
+        isEditingMode && existingSubmission
           ? 'Formulario actualizado correctamente'
           : 'Formulario enviado correctamente',
         [
@@ -131,6 +227,8 @@ export default function FormsScreen() {
             onPress: () => {
               setSelectedFormId(null)
               setCurrentForm(null)
+              setIsEditingMode(false)
+              router.back()
             },
           },
         ]
@@ -156,7 +254,6 @@ export default function FormsScreen() {
   const getFieldValue = (fieldId: string) => {
     const fieldValue =
       formData.find((field) => field.fieldId === fieldId)?.value || ''
-    console.log({ fieldValue })
     return fieldValue
   }
 
@@ -184,7 +281,7 @@ export default function FormsScreen() {
       return isFilled
     }).length
     return totalFields > 0 ? (filledFields / totalFields) * 100 : 0
-  }, [currentForm, formData, isEditMode, existingSubmission])
+  }, [currentForm, formData, isEditingMode, existingSubmission])
 
   const isFormValid = useMemo(() => {
     if (!currentForm) return false
@@ -201,7 +298,7 @@ export default function FormsScreen() {
           : !!(value && value.toString().trim())
       return isFilled
     })
-  }, [currentForm, formData, isEditMode, existingSubmission])
+  }, [currentForm, formData, isEditingMode, existingSubmission])
 
   if (isLoading) {
     return (
@@ -251,6 +348,14 @@ export default function FormsScreen() {
         <ScrollView
           style={styles.scrollView}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={primaryColor}
+              colors={[primaryColor]}
+            />
+          }
         >
           <Animated.View
             style={[
@@ -272,7 +377,7 @@ export default function FormsScreen() {
                 <ThemedText style={styles.title}>
                   {currentForm.title}
                 </ThemedText>
-                {isEditMode && (
+                {isEditingMode && (
                   <View
                     style={[
                       styles.statusBadge,
@@ -280,41 +385,40 @@ export default function FormsScreen() {
                     ]}
                   >
                     <ThemedText style={[styles.statusText, { color: 'white' }]}>
-                      Editando
+                      {existingSubmission ? 'Editando' : 'Rellenando'}
                     </ThemedText>
                   </View>
                 )}
-                {Config.features.enableFormEditMode &&
-                  existingSubmission &&
-                  !isEditMode && (
-                    <TouchableOpacity
-                      style={{ marginLeft: 12, padding: 8 }}
-                      onPress={() => setEditMode(true)}
-                    >
-                      <Ionicons
-                        name="create-outline"
-                        size={24}
-                        color={primaryColor}
-                      />
-                    </TouchableOpacity>
-                  )}
               </View>
               {currentForm.description && (
                 <ThemedText style={[styles.subtitle, { color: textColor }]}>
                   {currentForm.description}
                 </ThemedText>
               )}
-              {existingSubmission && (
+              {existingSubmission && !isEditingMode && (
                 <ThemedText
                   style={[
                     styles.subtitle,
                     { color: primaryColor, marginTop: 8 },
                   ]}
                 >
-                  {isEditMode
-                    ? 'Editando tu envío anterior del '
-                    : 'Tu envío del '}
-                  {new Date(existingSubmission.createdAt).toLocaleDateString()}
+                  Tu envío del{' '}
+                  {new Date(existingSubmission.submittedAt).toLocaleDateString(
+                    'es-ES',
+                    {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                    }
+                  )}{' '}
+                  a las{' '}
+                  {new Date(existingSubmission.submittedAt).toLocaleTimeString(
+                    'es-ES',
+                    {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }
+                  )}
                 </ThemedText>
               )}
 
@@ -399,7 +503,7 @@ export default function FormsScreen() {
                   </ThemedText>
 
                   {field.fieldType === 'INPUT_TEXT' &&
-                    (isEditMode ? (
+                    (isEditingMode ? (
                       <ThemedInput
                         value={getFieldValue(field.id)}
                         onChangeText={(value) =>
@@ -446,10 +550,48 @@ export default function FormsScreen() {
                       }
                       options={field.options || []}
                       placeholder={'Selecciona una opción'}
-                      disabled={!isEditMode}
+                      disabled={!isEditingMode}
                       error={fieldError}
                     />
                   )}
+
+                  {field.fieldType === 'INPUT_DATE' &&
+                    (isEditingMode ? (
+                      <ThemedDateInput
+                        value={getFieldValue(field.id)}
+                        onChangeDate={(date) =>
+                          updateFieldValue(field.id, date)
+                        }
+                        placeholder={'Selecciona una fecha'}
+                        disabled={false}
+                        error={fieldError}
+                      />
+                    ) : (
+                      <ThemedView
+                        style={[
+                          styles.textInput,
+                          {
+                            backgroundColor: cardColor,
+                            borderColor: borderColor,
+                            borderWidth: 1,
+                            padding: 16,
+                            borderRadius: 10,
+                          },
+                        ]}
+                      >
+                        <ThemedText style={{ color: textColor }}>
+                          {getFieldValue(field.id)
+                            ? new Date(
+                                getFieldValue(field.id)
+                              ).toLocaleDateString('es-ES', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric',
+                              })
+                            : 'No proporcionado'}
+                        </ThemedText>
+                      </ThemedView>
+                    ))}
 
                   {field.fieldType === 'INPUT_FILE' && (
                     <ThemedFileInput
@@ -457,9 +599,9 @@ export default function FormsScreen() {
                       onFileChange={(file) => updateFieldFile(field.id, file)}
                       placeholder={'Seleccionar foto'}
                       error={fieldError}
-                      disabled={!isEditMode}
+                      disabled={!isEditingMode}
                       fieldId={field.id}
-                      isEditMode={isEditMode}
+                      isEditMode={isEditingMode}
                       existingFileId={
                         existingSubmission?.files?.find(
                           (f: any) => f.fieldId === field.id
@@ -476,24 +618,93 @@ export default function FormsScreen() {
               )
             })}
 
-            {!isEditMode &&
-            existingSubmission &&
-            Config.features.enableFormEditMode ? (
-              <TouchableOpacity
-                style={[styles.submitButton, { backgroundColor: primaryColor }]}
-                onPress={() => setEditMode(true)}
-                disabled={isSubmitting}
-              >
-                <View style={styles.submitButtonContent}>
-                  <Ionicons name="create" size={20} color="white" />
-                  <ThemedText
-                    style={[styles.submitButtonText, { marginLeft: 8 }]}
+            {/* Button logic based on state */}
+            {!existingSubmission || !Config.features.enableFormEditMode ? (
+              // First time submission - show submit button
+              isEditingMode ? (
+                <View style={styles.buttonContainer}>
+                  <TouchableOpacity
+                    style={[
+                      styles.cancelButton,
+                      {
+                        backgroundColor: cardColor,
+                        borderColor: borderColor,
+                        borderWidth: 1,
+                      },
+                    ]}
+                    onPress={handleReset}
+                    disabled={isSubmitting}
                   >
-                    Editar Formulario
-                  </ThemedText>
+                    <ThemedText
+                      style={[styles.cancelButtonText, { color: textColor }]}
+                    >
+                      Limpiar
+                    </ThemedText>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.submitButton,
+                      {
+                        backgroundColor: isFormValid
+                          ? primaryColor
+                          : borderColor,
+                        opacity: isFormValid ? 1 : 0.6,
+                      },
+                    ]}
+                    onPress={handleSubmit}
+                    disabled={isSubmitting || !isFormValid}
+                  >
+                    {isSubmitting ? (
+                      <View style={styles.submitButtonContent}>
+                        <ActivityIndicator color="white" size="small" />
+                        <ThemedText
+                          style={[styles.submitButtonText, { marginLeft: 8 }]}
+                        >
+                          Enviando...
+                        </ThemedText>
+                      </View>
+                    ) : (
+                      <View style={styles.submitButtonContent}>
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={20}
+                          color="white"
+                        />
+                        <ThemedText
+                          style={[styles.submitButtonText, { marginLeft: 8 }]}
+                        >
+                          Enviar Formulario
+                        </ThemedText>
+                      </View>
+                    )}
+                  </TouchableOpacity>
                 </View>
-              </TouchableOpacity>
-            ) : isEditMode ? (
+              ) : null
+            ) : // Existing submission - show view or edit mode
+            !isEditingMode ? (
+              // View mode - show Edit button
+              <View style={styles.buttonContainer}>
+                <TouchableOpacity
+                  style={[
+                    styles.submitButton,
+                    { backgroundColor: primaryColor },
+                  ]}
+                  onPress={() => setIsEditingMode(true)}
+                  disabled={isSubmitting}
+                >
+                  <View style={styles.submitButtonContent}>
+                    <Ionicons name="create" size={20} color="white" />
+                    <ThemedText
+                      style={[styles.submitButtonText, { marginLeft: 8 }]}
+                    >
+                      Editar Formulario
+                    </ThemedText>
+                  </View>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              // Edit mode - show Cancel, Clear, and Update buttons
               <View style={styles.buttonContainer}>
                 <TouchableOpacity
                   style={[
@@ -504,7 +715,7 @@ export default function FormsScreen() {
                       borderWidth: 1,
                     },
                   ]}
-                  onPress={() => setEditMode(false)}
+                  onPress={() => setIsEditingMode(false)}
                   disabled={isSubmitting}
                 >
                   <ThemedText
@@ -536,12 +747,15 @@ export default function FormsScreen() {
                   style={[
                     styles.submitButton,
                     {
-                      backgroundColor: isFormValid ? primaryColor : borderColor,
-                      opacity: isFormValid ? 1 : 0.6,
+                      backgroundColor:
+                        isFormValid && hasUnsavedChanges
+                          ? primaryColor
+                          : borderColor,
+                      opacity: isFormValid && hasUnsavedChanges ? 1 : 0.6,
                     },
                   ]}
                   onPress={handleSubmit}
-                  disabled={isSubmitting || !isFormValid}
+                  disabled={isSubmitting || !isFormValid || !hasUnsavedChanges}
                 >
                   {isSubmitting ? (
                     <View style={styles.submitButtonContent}>
@@ -549,30 +763,22 @@ export default function FormsScreen() {
                       <ThemedText
                         style={[styles.submitButtonText, { marginLeft: 8 }]}
                       >
-                        {isEditMode ? 'Actualizando...' : 'Enviando...'}
+                        Actualizando...
                       </ThemedText>
                     </View>
                   ) : (
                     <View style={styles.submitButtonContent}>
-                      <Ionicons
-                        name={
-                          isEditMode ? 'refresh-circle' : 'checkmark-circle'
-                        }
-                        size={20}
-                        color="white"
-                      />
+                      <Ionicons name="refresh-circle" size={20} color="white" />
                       <ThemedText
                         style={[styles.submitButtonText, { marginLeft: 8 }]}
                       >
-                        {isEditMode
-                          ? 'Actualizar Formulario'
-                          : 'Enviar Formulario'}
+                        Actualizar Formulario
                       </ThemedText>
                     </View>
                   )}
                 </TouchableOpacity>
               </View>
-            ) : null}
+            )}
           </Animated.View>
         </ScrollView>
       </ThemedView>

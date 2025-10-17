@@ -87,7 +87,6 @@ export function FormSubmissionDetail({
           </ThemedText>
         </View>
       </View>
-
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}

@@ -6,7 +6,7 @@ export interface FormFieldValidation {
 
 export interface CreateFormFieldDto {
   label: string
-  fieldType: 'SELECT' | 'INPUT_TEXT' | 'INPUT_FILE'
+  fieldType: 'SELECT' | 'INPUT_TEXT' | 'INPUT_FILE' | 'INPUT_DATE'
   isRequired: boolean
   options?: string[]
   validation?: FormFieldValidation
@@ -23,7 +23,7 @@ export interface CreateFormDto {
 export interface FormFieldResponseDto {
   id: string
   label: string
-  fieldType: 'SELECT' | 'INPUT_TEXT' | 'INPUT_FILE'
+  fieldType: 'SELECT' | 'INPUT_TEXT' | 'INPUT_FILE' | 'INPUT_DATE'
   isRequired: boolean
   options?: string[]
   validation?: FormFieldValidation

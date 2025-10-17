@@ -95,22 +95,6 @@ export default function HomeScreen() {
     }
   }
 
-  const handleBack = () => {
-    if (navigationPath.length > 1) {
-      const parentSectionId = navigationPath[navigationPath.length - 2]
-      const parentSection = findSectionById(parentSectionId)
-      router.push({
-        pathname: '/(tabs)',
-        params: {
-          sectionId: parentSectionId,
-          title: parentSection?.name,
-        },
-      })
-    } else {
-      router.back()
-    }
-  }
-
   const handleRefresh = async () => {
     setRefreshing(true)
     await refetch()
@@ -145,7 +129,7 @@ export default function HomeScreen() {
     return (
       <ThemedView style={[styles.container, { backgroundColor: background }]}>
         <ThemedText style={{ color: textColor }}>
-          Error loading sections: {error || 'Failed to load sections'}
+          Error cargando secciones: {error || 'Error al cargar secciones'}
         </ThemedText>
       </ThemedView>
     )

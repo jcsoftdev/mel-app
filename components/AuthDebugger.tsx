@@ -27,30 +27,30 @@ export default function AuthDebugger() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>🔍 Auth Debug Info</Text>
+      <Text style={styles.title}>🔍 Información de Debug de Auth</Text>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Zustand State:</Text>
-        <Text>• Authenticated: {isAuthenticated ? '✅' : '❌'}</Text>
-        <Text>• Loading: {isLoading ? '⏳' : '✅'}</Text>
-        <Text>• User ID: {user?.id || 'None'}</Text>
-        <Text>• User Email: {user?.email || 'None'}</Text>
+        <Text style={styles.sectionTitle}>Estado de Zustand:</Text>
+        <Text>• Autenticado: {isAuthenticated ? '✅' : '❌'}</Text>
+        <Text>• Cargando: {isLoading ? '⏳' : '✅'}</Text>
+        <Text>• ID de Usuario: {user?.id || 'Ninguno'}</Text>
+        <Text>• Email de Usuario: {user?.email || 'Ninguno'}</Text>
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Storage State:</Text>
-        <Text>• Has Token: {storageInfo.hasToken ? '✅' : '❌'}</Text>
-        <Text>• Token Length: {storageInfo.tokenLength}</Text>
-        <Text>• Has User: {storageInfo.hasUser ? '✅' : '❌'}</Text>
+        <Text style={styles.sectionTitle}>Estado de Almacenamiento:</Text>
+        <Text>• Tiene Token: {storageInfo.hasToken ? '✅' : '❌'}</Text>
+        <Text>• Longitud de Token: {storageInfo.tokenLength}</Text>
+        <Text>• Tiene Usuario: {storageInfo.hasUser ? '✅' : '❌'}</Text>
       </View>
 
       <View style={styles.buttonContainer}>
         <TouchableOpacity style={styles.button} onPress={initializeAuth}>
-          <Text style={styles.buttonText}>🔄 Re-initialize Auth</Text>
+          <Text style={styles.buttonText}>🔄 Re-inicializar Auth</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.button} onPress={checkStorage}>
-          <Text style={styles.buttonText}>📱 Check Storage</Text>
+          <Text style={styles.buttonText}>📱 Verificar Almacenamiento</Text>
         </TouchableOpacity>
       </View>
     </View>

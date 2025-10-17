@@ -22,7 +22,7 @@ interface FormEditorProps {
   form?: FormResponseDto | null
 }
 
-type FieldType = 'SELECT' | 'INPUT_TEXT' | 'INPUT_FILE'
+type FieldType = 'SELECT' | 'INPUT_TEXT' | 'INPUT_FILE' | 'INPUT_DATE'
 
 interface FormField {
   id?: string
@@ -73,7 +73,7 @@ export const FormEditor: React.FC<FormEditorProps> = ({
 
   const handleSave = async () => {
     if (!formTitle.trim()) {
-      Alert.alert('Error', 'Form title is required')
+      Alert.alert('Error', 'El título del formulario es requerido')
       return
     }
 
@@ -81,7 +81,9 @@ export const FormEditor: React.FC<FormEditorProps> = ({
       title: formTitle,
       description: formDescription,
       fields: fields.map((field) => ({
-        ...field,
+        label: field.label,
+        fieldType: field.fieldType,
+        isRequired: field.isRequired,
         options: field.fieldType === 'SELECT' ? field.options : undefined,
       })),
     }
@@ -91,10 +93,10 @@ export const FormEditor: React.FC<FormEditorProps> = ({
     try {
       if (form) {
         await updateForm(form.id, formData)
-        Alert.alert('Success', 'Formulario actualizado correctamente')
+        Alert.alert('Éxito', 'Formulario actualizado correctamente')
       } else {
         await createForm(formData)
-        Alert.alert('Success', 'Formulario creado correctamente')
+        Alert.alert('Éxito', 'Formulario creado correctamente')
       }
       onClose()
     } catch (error) {
@@ -150,7 +152,7 @@ export const FormEditor: React.FC<FormEditorProps> = ({
       <View style={styles.fieldHeader}>
         <View style={styles.fieldInfo}>
           <ThemedText style={styles.fieldLabel}>
-            {item.label || 'Untitled Field'}
+            {item.label || 'Campo sin título'}
           </ThemedText>
           <View style={styles.fieldMeta}>
             <ThemedText style={styles.fieldType}>{item.fieldType}</ThemedText>
@@ -161,7 +163,7 @@ export const FormEditor: React.FC<FormEditorProps> = ({
                   { backgroundColor: primaryColor },
                 ]}
               >
-                <ThemedText style={styles.requiredText}>Required</ThemedText>
+                <ThemedText style={styles.requiredText}>Requerido</ThemedText>
               </View>
             )}
           </View>
@@ -172,14 +174,14 @@ export const FormEditor: React.FC<FormEditorProps> = ({
             onPress={() => editField(item)}
           >
             <ThemedText style={[styles.actionText, { color: primaryColor }]}>
-              Edit
+              Editar
             </ThemedText>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.deleteButton}
             onPress={() => item.id && deleteField(item.id)}
           >
-            <ThemedText style={styles.deleteText}>Delete</ThemedText>
+            <ThemedText style={styles.deleteText}>Eliminar</ThemedText>
           </TouchableOpacity>
         </View>
       </View>
@@ -195,7 +197,7 @@ export const FormEditor: React.FC<FormEditorProps> = ({
       <ThemedView style={[styles.container, { backgroundColor }]}>
         <View style={[styles.header, { borderBottomColor: borderColor }]}>
           <TouchableOpacity onPress={onClose}>
-            <ThemedText style={styles.cancelButton}>Cancel</ThemedText>
+            <ThemedText style={styles.cancelButton}>Cancelar</ThemedText>
           </TouchableOpacity>
           <ThemedText style={styles.title}>
             {form ? 'Editar Formulario' : 'Crear Formulario'}
@@ -209,10 +211,12 @@ export const FormEditor: React.FC<FormEditorProps> = ({
 
         <ScrollView style={styles.content}>
           <View style={styles.section}>
-            <ThemedText style={styles.sectionTitle}>Form Details</ThemedText>
+            <ThemedText style={styles.sectionTitle}>
+              Detalles del Formulario
+            </ThemedText>
             <TextInput
               style={[styles.input, { borderColor, color: textColor }]}
-              placeholder="Form Title"
+              placeholder="Título del Formulario"
               value={formTitle}
               onChangeText={setFormTitle}
               placeholderTextColor={textColor + '80'}
@@ -223,7 +227,7 @@ export const FormEditor: React.FC<FormEditorProps> = ({
                 styles.textArea,
                 { borderColor, color: textColor },
               ]}
-              placeholder="Form Description (optional)"
+              placeholder="Descripción del Formulario (opcional)"
               value={formDescription}
               onChangeText={setFormDescription}
               multiline
@@ -233,7 +237,9 @@ export const FormEditor: React.FC<FormEditorProps> = ({
           </View>
 
           <View style={styles.section}>
-            <ThemedText style={styles.sectionTitle}>Form Fields</ThemedText>
+            <ThemedText style={styles.sectionTitle}>
+              Campos del Formulario
+            </ThemedText>
 
             <View style={styles.fieldButtons}>
               <TouchableOpacity
@@ -241,22 +247,30 @@ export const FormEditor: React.FC<FormEditorProps> = ({
                 onPress={() => addField('INPUT_TEXT')}
               >
                 <ThemedText style={styles.addButtonText}>
-                  + Text Input
+                  + Campo de Texto
                 </ThemedText>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.addButton, { backgroundColor: primaryColor }]}
                 onPress={() => addField('SELECT')}
               >
-                <ThemedText style={styles.addButtonText}>+ Select</ThemedText>
+                <ThemedText style={styles.addButtonText}>
+                  + Lista Desplegable
+                </ThemedText>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.addButton, { backgroundColor: primaryColor }]}
                 onPress={() => addField('INPUT_FILE')}
               >
                 <ThemedText style={styles.addButtonText}>
-                  + File Input
+                  + Subir Foto
                 </ThemedText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.addButton, { backgroundColor: primaryColor }]}
+                onPress={() => addField('INPUT_DATE')}
+              >
+                <ThemedText style={styles.addButtonText}>+ Fecha</ThemedText>
               </TouchableOpacity>
             </View>
 
@@ -325,8 +339,19 @@ const FieldEditor: React.FC<FieldEditorProps> = ({
 
   const handleSave = () => {
     if (!label.trim()) {
-      Alert.alert('Error', 'El campo de etiqueta es requerido')
+      Alert.alert('Error', 'El nombre del campo es requerido')
       return
+    }
+
+    if (field?.fieldType === 'SELECT') {
+      const validOptions = options.filter((opt) => opt.trim())
+      if (validOptions.length === 0) {
+        Alert.alert(
+          'Error',
+          'Debe agregar al menos una opción a la lista desplegable'
+        )
+        return
+      }
     }
 
     const updatedField: FormField = {
@@ -386,7 +411,7 @@ const FieldEditor: React.FC<FieldEditorProps> = ({
 
             <TextInput
               style={[styles.input, { borderColor, color: textColor }]}
-              placeholder="Campo de Etiqueta"
+              placeholder="Nombre del Campo"
               value={label}
               onChangeText={setLabel}
               placeholderTextColor={textColor + '80'}
@@ -416,7 +441,7 @@ const FieldEditor: React.FC<FieldEditorProps> = ({
             {field.fieldType === 'INPUT_TEXT' && (
               <TextInput
                 style={[styles.input, { borderColor, color: textColor }]}
-                placeholder="Texto de Placeholder"
+                placeholder="Texto de Ayuda (placeholder)"
                 value={placeholder}
                 onChangeText={setPlaceholder}
                 placeholderTextColor={textColor + '80'}
@@ -425,7 +450,7 @@ const FieldEditor: React.FC<FieldEditorProps> = ({
 
             {field.fieldType === 'SELECT' && (
               <View>
-                <ThemedText style={styles.subsectionTitle}>Options</ThemedText>
+                <ThemedText style={styles.subsectionTitle}>Opciones</ThemedText>
                 {options.map((option, index) => (
                   <View key={index} style={styles.optionRow}>
                     <TextInput
@@ -433,7 +458,7 @@ const FieldEditor: React.FC<FieldEditorProps> = ({
                         styles.optionInput,
                         { borderColor, color: textColor },
                       ]}
-                      placeholder={`Option ${index + 1}`}
+                      placeholder={`Opción ${index + 1}`}
                       value={option}
                       onChangeText={(value) => updateOption(index, value)}
                       placeholderTextColor={textColor + '80'}
@@ -453,7 +478,7 @@ const FieldEditor: React.FC<FieldEditorProps> = ({
                   <ThemedText
                     style={[styles.addOptionText, { color: primaryColor }]}
                   >
-                    + Add Option
+                    + Agregar Opción
                   </ThemedText>
                 </TouchableOpacity>
               </View>

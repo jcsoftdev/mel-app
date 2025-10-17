@@ -70,7 +70,7 @@ export default function PdfViewerScreen() {
         <ThemedView
           style={[styles.centerContainer, { backgroundColor: background }]}
         >
-          <ThemedText style={{ color: textColor }}>No PDF selected</ThemedText>
+          <ThemedText style={{ color: textColor }}>No se seleccionó PDF</ThemedText>
         </ThemedView>
       )
     }
@@ -118,7 +118,7 @@ export default function PdfViewerScreen() {
         <ThemedView
           style={[styles.centerContainer, { backgroundColor: background }]}
         >
-          <ThemedText style={{ color: textColor }}>No PDF selected</ThemedText>
+          <ThemedText style={{ color: textColor }}>No se seleccionó PDF</ThemedText>
         </ThemedView>
       </ThemedView>
     )
@@ -140,7 +140,7 @@ PdfViewerScreen.options = ({
 }) => {
   const { title } = route.params || {}
   return {
-    title: title || 'PDF Viewer',
+    title: title || 'Visor de PDF',
     headerShown: true,
   }
 }

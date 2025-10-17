@@ -41,7 +41,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
       return (
         <ThemedView style={styles.container}>
           <ActivityIndicator size="large" />
-          <ThemedText>Loading PDF...</ThemedText>
+          <ThemedText>Cargando PDF...</ThemedText>
         </ThemedView>
       )
     }
@@ -50,7 +50,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
       console.log('📱 PdfViewer showing error state:', { error, pdfUrl })
       return (
         <ThemedView style={styles.container}>
-          <ThemedText>{error || 'Failed to load PDF'}</ThemedText>
+          <ThemedText>{error || 'Error al cargar PDF'}</ThemedText>
           <Pressable
             style={styles.retryButton}
             onPress={() => {
@@ -58,7 +58,7 @@ const PdfViewer: React.FC<PdfViewerProps> = ({
               retry()
             }}
           >
-            <ThemedText style={styles.retryText}>Retry</ThemedText>
+            <ThemedText style={styles.retryText}>Reintentar</ThemedText>
           </Pressable>
         </ThemedView>
       )

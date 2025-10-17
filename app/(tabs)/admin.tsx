@@ -191,11 +191,11 @@ export default function AdminScreen() {
       const response = await apiService.downloadFormSubmissionsCsv(form.id)
 
       if (response?.error) {
-        alert(`Error downloading CSV: ${response.error}`)
+        alert(`Error descargando CSV: ${response.error}`)
         return
       }
       if (!response?.data) {
-        alert('No data received from server. Please try again.')
+        alert('No se recibieron datos del servidor. Por favor, inténtalo de nuevo.')
         return
       }
 
@@ -241,7 +241,7 @@ export default function AdminScreen() {
       alert(`CSV guardado`)
     } catch (err) {
       console.error(err)
-      alert('Error downloading CSV. Please try again.')
+      alert('Error descargando CSV. Por favor, inténtalo de nuevo.')
     }
   }
   const handleUserSelect = (submission: any) => {
@@ -468,6 +468,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   contentSection: {
+    flex: 1,
     padding: 20,
   },
   sectionTitle: {
