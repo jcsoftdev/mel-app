@@ -1,7 +1,7 @@
 export default {
   "expo": {
-    "name": "travipur",
-    "slug": "travipur",
+    "name": "TRAVIPUR",
+    "slug": "TRAVIPUR",
     "version": "1.0.0",
     "orientation": "portrait",
   "icon": "./assets/images/logo.png",
