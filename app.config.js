@@ -1,7 +1,7 @@
 export default {
   "expo": {
-    "name": "travipur-app",
-    "slug": "travipur-app",
+    "name": "travipur",
+    "slug": "travipur",
     "version": "1.0.0",
     "orientation": "portrait",
   "icon": "./assets/images/logo.png",
@@ -11,7 +11,7 @@ export default {
 
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.jcsoftia.travipur-app"
+      "bundleIdentifier": "com.jcsoftia.travipur"
     },
     "android": {
       "adaptiveIcon": {
